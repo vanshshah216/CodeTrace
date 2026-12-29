@@ -84,9 +84,12 @@ Everything is JSON below `/api`. Errors have the form `{"error": "text for the u
 | `GET /projects`, `POST /projects/github`, `POST /projects/upload` | List and import |
 | `GET, PATCH, DELETE /projects/{id}` | Overview, name and AI permission, delete |
 | `GET /projects/{id}/files`, `GET /projects/{id}/file?path=` | Files, functions and source text |
-| `POST /projects/{id}/practices`, `GET /practices/{id}` | Start and read a quiz or interview |
-| `POST /practices/{id}/answers`, `POST /answers/{id}/follow-up` | Answer, and answer again after a hint |
-| `POST /answers/{id}/marks`, `POST /answers/{id}/disputes` | Mark it yourself, or object |
+| `GET /projects/{id}/lessons/{name}` | The questions about a technology, with the points of a good answer |
+| `POST /projects/{id}/practices`, `GET /practices/{id}` | Start and read a quiz or interview. Solutions are only included after the answer |
+| `POST /answers/{id}`, `POST /answers/{id}/follow-up` | Answer, and answer a follow-up question or skip it |
+| `POST /answers/{id}/harder` | After a complete answer: add a "what if this function did nothing?" question |
+| `POST /answers/{id}/self`, `POST /answers/{id}/marks` | Continue without the AI, and mark each point yourself |
+| `POST /answers/{id}/disputes` | Object to a question, a fact or a mark. It no longer counts |
 | `POST, GET /questions/{id}/explanation` | Explain the code behind a question |
 | `GET /projects/{id}/progress` | Coverage, weak areas, what is due |
 | `GET, PUT /projects/{id}/plan` | Days until the interview and what to do on each |
@@ -106,12 +109,12 @@ Everything is JSON below `/api`. Errors have the form `{"error": "text for the u
 | Hostile project | Limits on size, files, time and memory, a separate process, a container without internet, rights or a writable disk |
 | Hostile text to the AI | Only facts and lines are sent, marked as material. The program checks every reply |
 | Using the server as a proxy (SSRF) | Only `github.com` and `codeload.github.com` can be downloaded, only fixed AI addresses can be called |
-| Filling the disk or the queue | Limits per user on projects, imports, AI requests and body size, and a limit on the whole queue |
+| Filling the disk or the queue | Limits per user on projects, imports, AI requests, waiting jobs and body size. An upload has two minutes, and each person has one at a time |
 | Leaks in logs | Logs hold the route, status, time and user number. No bodies, names, answers or keys |
 
 ## Coverage and plan
 
-Each question belongs to a skill and to the files and routes it is about. The last answer decides its state: *defended*, *weak*, or *not asked*. A right answer comes back after 1, 3, 7 and 14 days, a wrong one the next day, because things that are repeated with pauses stay longer in memory.
+Each question belongs to a skill and to the files and routes it is about. The last answer decides its state: *defended*, *weak*, or *not asked*. A right answer comes back after 1, 3, 7, 14 and 30 days, a wrong one the next day, because things that are repeated with pauses stay longer in memory.
 
 The plan divides the days until the interview: first the main flows, then weak and due questions, then complete mock interviews on the last days. It is computed fresh from the coverage every time, so it is never out of date.
 

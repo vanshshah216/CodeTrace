@@ -1,0 +1,289 @@
+"""Quizzes and interviews: ask, answer, follow up, object, explain."""
+
+from __future__ import annotations
+
+import random
+from datetime import UTC, datetime
+from typing import Annotated, Literal
+
+from codetrace.grade import MAX_ANSWER, harder
+from codetrace.open_questions import OpenQuestion
+from codetrace.quiz import pick
+from fastapi import APIRouter
+from pydantic import BaseModel, Field, StringConstraints
+from sqlalchemy import func, or_, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session, defer
+
+from .. import grading, jobs, limits, progress
+from ..config import LIMITS
+from ..db import AiKey, Answer, Dispute, Practice, Project, Question
+from ..errors import Problem
+from .common import Db, Me, MyAnswer, MyPractice, MyQuestion, Ready
+
+router = APIRouter()
+MODES = {
+    "quiz": ("quiz", ()),
+    "open": ("open", ("request", "change", "choice")),
+    "interview": ("open", ("pitch", "request", "change", "choice", "design", "technology")),
+    "design": ("open", ("design",)),
+    "technology": ("open", ("technology",)),
+    "introduction": ("open", ("pitch",)),
+    "weak": ("", ()),
+}
+STEP = 10  # between positions, so that a harder question fits in
+TEXT = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_ANSWER)]
+
+
+class Wanted(BaseModel):
+    mode: Literal["quiz", "open", "interview", "design", "technology", "introduction", "weak"]
+    count: int = Field(5, ge=1, le=20)
+    skill: Annotated[str, StringConstraints(max_length=40)] = ""
+    about: Annotated[str, StringConstraints(max_length=2000)] = ""  # a file, function, route or technology
+
+
+class Given(BaseModel):
+    choice: list[Annotated[int, Field(ge=0, le=20)]] | None = Field(None, max_length=20)
+    text: TEXT | None = None
+
+
+class Reply(BaseModel):
+    text: Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_ANSWER)]
+
+
+class Marks(BaseModel):
+    verdicts: list[Literal["stated", "contradicted", "missing", "can't tell"]] = Field(max_length=30)
+
+
+class Objection(BaseModel):
+    fact: int = Field(ge=-1, le=30)
+    wrong: Literal["fact", "verdict"]
+
+
+def history(db: Session, project: Project) -> dict[str, progress.State]:
+    """The state of every question that was answered. What the user disputes doesn't count."""
+    rows = db.execute(
+        select(Answer.question_id, Answer.right, Answer.answered).join(Practice)
+        .where(Practice.project_id == project.id, Answer.right.is_not(None)).order_by(Answer.answered)
+    )
+    return progress.states([(str(question), right, answered) for question, right, answered in rows])
+
+
+@router.post("/projects/{project_id}/practices", status_code=201)
+def start(wanted: Wanted, project: Ready, me: Me, db: Db) -> dict:
+    limits.limit(db, f"practice:{me.id}", LIMITS.practices_a_day, limits.DAY, "You practised a lot today. Please go on tomorrow.")
+    form, kinds = MODES[wanted.mode]
+    pool = select(Question).options(defer(Question.body), defer(Question.explanation)).where(Question.project_id == project.id)
+    if form:
+        pool = pool.where(Question.form == form)
+    if kinds:
+        pool = pool.where(Question.kind.in_(kinds))
+    if wanted.skill:
+        pool = pool.where(Question.skill == wanted.skill)
+    if wanted.about:
+        # `about` holds routes and functions, and a function starts with its file.
+        single = func.unnest(Question.about).column_valued("single")
+        fits = or_(single == wanted.about, func.starts_with(single, wanted.about + "::"), single.endswith(": " + wanted.about, autoescape=True))
+        pool = pool.where(select(single).where(fits).exists())
+    known, now = history(db, project), datetime.now(UTC)
+    groups: dict[int, list[Question]] = {0: [], 1: [], 2: []}
+    for question in db.scalars(pool.order_by(Question.key)):
+        groups[progress.wanted(known.get(str(question.id)), now)].append(question)
+    if wanted.mode == "weak":
+        groups = {0: groups[0], 1: [], 2: []}
+    chosen = choose(groups, wanted.count)
+    if not chosen:
+        text = "Nothing is weak or due right now." if wanted.mode == "weak" else "No question fits. Nothing about this could be proven well enough."
+        raise Problem(404, text)
+    practice = Practice(project_id=project.id, mode=wanted.mode)
+    db.add(practice)
+    db.flush()
+    db.add_all(Answer(practice_id=practice.id, question_id=q.id, position=(n + 1) * STEP) for n, q in enumerate(chosen))
+    db.commit()
+    return {"id": practice.id}
+
+
+def choose(groups: dict[int, list[Question]], count: int) -> list[Question]:
+    """Up to half of the places go to weak and due questions, the rest first to new ones. An introduction always comes first."""
+    seed = random.SystemRandom().randrange(1 << 30)
+    chosen = pick(list(groups[0]), (count + 1) // 2 if groups[1] or groups[2] else count, seed)
+    for group in (1, 2, 0):
+        chosen += pick([q for q in groups[group] if q not in chosen], count - len(chosen), seed)
+    return sorted(chosen, key=lambda q: (q.kind != "pitch", q.level))
+
+
+@router.get("/practices/{practice_id}")
+def read(practice: MyPractice, db: Db) -> dict:
+    rows = db.execute(select(Answer, Question).join(Question).where(Answer.practice_id == practice.id).order_by(Answer.position)).all()
+    disputes = {(d.answer_id, d.fact) for d in db.scalars(select(Dispute).join(Answer).where(Answer.practice_id == practice.id))}
+    project = db.scalar(select(Project).options(defer(Project.overview)).where(Project.id == practice.project_id))
+    return {
+        "id": practice.id, "mode": practice.mode, "created": practice.created,
+        "project": {"id": project.id, "name": project.name, "ai_allowed": project.ai_allowed},
+        "answers": [show(answer, question, disputes) for answer, question in rows],
+    }
+
+
+def show(answer: Answer, question: Question, disputes: set) -> dict:
+    """The solution is only included once the question is answered."""
+    body = question.body
+    found = {
+        "id": answer.id, "question_id": question.id, "form": question.form, "kind": question.kind, "skill": question.skill, "level": question.level,
+        "prompt": question.prompt, "state": answer.state, "given": answer.given, "right": answer.right, "score": answer.score,
+        "marked_by": answer.marked_by, "error": answer.error,
+    }
+    if question.form == "quiz":
+        found |= {"type": body["type"], "options": body["options"], "code": body["code"]}
+        if answer.state == "done":
+            found |= {"answer": body["answer"], "text": body["explanation"], "evidence": body["evidence"], "disputed": (answer.id, -1) in disputes}
+        return found
+    found["follow_ups"] = [{"text": f["text"], "reply": f["reply"]} for f in answer.follow_ups or []]
+    if answer.state in ("self", "done", "failed"):
+        found["facts"] = grading.facts_of(body)
+        found["marks"] = answer.marks
+        found["explainable"] = bool(body["code"]) and question.kind in ("request", "change")
+    return found
+
+
+@router.post("/answers/{answer_id}")
+def give(given: Given, answer: MyAnswer, me: Me, db: Db) -> dict:
+    question = db.get(Question, answer.question_id)
+    if answer.state not in ("asked", "failed"):
+        raise Problem(409, "This question is already answered.")
+    if question.form == "quiz":
+        choice, options = given.choice or [], len(question.body["options"])
+        wrong_number = {"single": len(choice) != 1, "multi": not choice, "order": len(choice) != options}[question.body["type"]]
+        if wrong_number or len(set(choice)) != len(choice) or max(choice) >= options:
+            raise Problem(422, "Please choose an answer.")
+        save(answer, grading.quiz(question.body, choice))
+    else:
+        if not given.text:
+            raise Problem(422, "Please write an answer.")
+        answer.given, answer.error = {"text": given.text}, ""
+        answer.follow_ups, answer.marks = [], None
+        ask_ai(db, me, answer)
+    db.commit()
+    return {"state": answer.state, "right": answer.right}
+
+
+def ask_ai(db: Session, me: Me, answer: Answer) -> None:
+    """Without an AI, or without permission for this project, the users mark their answers themselves."""
+    project = db.scalar(select(Project).options(defer(Project.overview)).join(Practice).where(Practice.id == answer.practice_id))
+    if not project.ai_allowed or not db.scalar(select(AiKey.service).where(AiKey.user_id == me.id)):
+        answer.state = "self"
+        return
+    answer.state = "grading"
+    jobs.add(db, "grade", me.id, project.id, answer.id)
+    count_ai(db, me)
+
+
+def count_ai(db: Session, me: Me) -> None:
+    limits.limit(db, f"ai:{me.id}", LIMITS.ai_a_day, limits.DAY, "That was a lot of AI for one day. You can go on by marking your answers yourself.")
+
+
+@router.post("/answers/{answer_id}/follow-up")
+def reply(given: Reply, answer: MyAnswer, me: Me, db: Db) -> dict:
+    """An empty text skips the question."""
+    if answer.state != "follow-up":
+        raise Problem(409, "There is no open question.")
+    if given.text:
+        answer.follow_ups = [*answer.follow_ups[:-1], {**answer.follow_ups[-1], "reply": given.text}]
+        ask_ai(db, me, answer)
+    else:
+        answer.follow_ups = answer.follow_ups[:-1]
+        answer.state = "done"
+    db.commit()
+    return {"state": answer.state}
+
+
+@router.post("/answers/{answer_id}/self")
+def mark_yourself(answer: MyAnswer, db: Db) -> dict:
+    """Show the facts instead of waiting for an AI."""
+    if answer.state != "failed" or not answer.given:
+        raise Problem(409, "This answer doesn't need it.")
+    answer.state = "self"
+    db.commit()
+    return {"state": answer.state}
+
+
+@router.post("/answers/{answer_id}/marks")
+def mark(marks: Marks, answer: MyAnswer, db: Db) -> dict:
+    question = db.get(Question, answer.question_id)
+    if answer.state != "self" or question.form != "open":
+        raise Problem(409, "This answer can't be marked by hand.")
+    if len(marks.verdicts) != len(grading.facts_of(question.body)):
+        raise Problem(422, "Please mark every point.")
+    save(answer, grading.by_hand(question.body, marks.verdicts))
+    db.commit()
+    return {"state": answer.state, "right": answer.right}
+
+
+@router.post("/answers/{answer_id}/disputes")
+def dispute(objection: Objection, answer: MyAnswer, db: Db) -> dict:
+    """It no longer counts, and the case is kept, so that wrong questions can be found and repaired."""
+    question = db.get(Question, answer.question_id)
+    if answer.state != "done":
+        raise Problem(409, "Please answer first.")
+    if question.form == "quiz":
+        if objection.fact != -1:
+            raise Problem(422, "This doesn't exist.")
+        answer.right = answer.score = None
+    else:
+        marks = [dict(m) for m in answer.marks or []]
+        if not 0 <= objection.fact < len(marks):
+            raise Problem(422, "This doesn't exist.")
+        marks[objection.fact]["disputed"] = True
+        answer.marks = marks
+        save(answer, grading.score(grading.read(marks, grading.expected(OpenQuestion.from_dict(question.body)))))
+    values = {"answer_id": answer.id, "fact": objection.fact, "wrong": objection.wrong}
+    db.execute(insert(Dispute).values(values).on_conflict_do_nothing())
+    db.commit()
+    return {"right": answer.right, "score": answer.score}
+
+
+def save(answer: Answer, values: dict) -> None:
+    for name, value in values.items():
+        setattr(answer, name, value)
+
+
+@router.post("/answers/{answer_id}/harder")
+def go_deeper(answer: MyAnswer, db: Db) -> dict:
+    """After a complete answer: what if one of the functions in it did nothing any more?"""
+    question = db.get(Question, answer.question_id)
+    if answer.state != "done" or answer.score != 1 or question.kind != "request" or answer.position % STEP:
+        raise Problem(409, "This is for complete answers.")
+    asked = select(Answer.question_id).where(Answer.practice_id == answer.practice_id)
+    pool = db.scalars(select(Question).where(Question.project_id == question.project_id, Question.kind == "change", Question.form == "open", Question.id.not_in(asked)))
+    found = {q.key: q for q in pool}
+    next_one = harder(OpenQuestion.from_dict(question.body), [OpenQuestion.from_dict(q.body) for q in found.values()])
+    if not next_one:
+        return {"added": False}
+    added = insert(Answer).values(practice_id=answer.practice_id, question_id=found[next_one.id].id, position=answer.position + 1, state="asked",
+                                  follow_ups=[], marked_by="", error="").on_conflict_do_nothing().returning(Answer.id)
+    new = db.scalar(added)
+    db.commit()
+    return {"added": bool(new)}
+
+
+@router.post("/questions/{question_id}/explanation", status_code=202)
+def explain(question: MyQuestion, me: Me, db: Db) -> dict:
+    done = question.explanation
+    if done and "error" not in done:
+        return done
+    allowed = db.scalar(select(Project.ai_allowed).where(Project.id == question.project_id))
+    if not allowed or not db.scalar(select(AiKey.service).where(AiKey.user_id == me.id)):
+        raise Problem(409, "An explanation needs an AI. Add a key in the settings and allow it for this project.")
+    if question.form != "open" or question.kind not in ("request", "change") or not question.body["code"]:
+        raise Problem(422, "There is no code to explain here.")
+    question.explanation = {"waiting": True}
+    jobs.add(db, "explain", me.id, question.project_id, question.id)
+    db.commit()
+    count_ai(db, me)
+    return question.explanation
+
+
+@router.get("/questions/{question_id}/explanation")
+def explanation(question: MyQuestion) -> dict:
+    return question.explanation or {}
+
+
