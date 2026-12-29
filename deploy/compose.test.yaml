@@ -1,0 +1,9 @@
+# For the end-to-end test: a stand-in AI, and nothing that waits a day
+services:
+  ai:
+    image: codetrace-web
+    command: ["node", "/fake-ai.ts", "11999"]
+    environment: {HOST: 0.0.0.0}
+    volumes: ["./web/tests/e2e/fake-ai.ts:/fake-ai.ts:ro"]
+    networks: [internet]
+    depends_on: {web: {condition: service_healthy}}

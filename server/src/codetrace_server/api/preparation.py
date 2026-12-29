@@ -9,14 +9,14 @@ from typing import Annotated
 
 from codetrace.open_questions import CHOICES
 from fastapi import APIRouter, Query
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import Field, StringConstraints
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from .. import progress
 from ..db import Answer, Decision, Plan, Practice, Project, Question
 from ..errors import Problem
-from .common import Db, MyProject, Ready
+from .common import Body, Db, MyProject, Ready
 from .practice import history
 
 router = APIRouter(prefix="/projects/{project_id}")
@@ -32,19 +32,19 @@ UNKNOWN = ("Docker", "Kubernetes", "Kafka", "Redis", "RabbitMQ", "GraphQL", "Typ
            "Elasticsearch", "Tailwind", "Machine Learning", "TensorFlow", "PyTorch", "OAuth", "Stripe", "PayPal", "Firebase", "MySQL", "Angular", "Vue")
 
 
-class Decided(BaseModel):
+class Decided(Body):
     topic: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
     reason: LONG = ""
     option: LONG = ""
     drawback: LONG = ""
 
 
-class Planned(BaseModel):
+class Planned(Body):
     interview: date
     minutes: int = Field(ge=10, le=600)
 
 
-class Claims(BaseModel):
+class Claims(Body):
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)]
 
 

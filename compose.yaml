@@ -1,0 +1,187 @@
+# CodeTrace on one computer:  docker compose up -d --build --wait   then http://localhost:4180
+# On the internet: see docs/08-operations.md and compose.public.yaml.
+#
+# Each container gets only what it needs: its own secrets, its own networks, no rights, and a disk it can't write to.
+name: codetrace
+
+x-locked: &locked
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  logging: {driver: json-file, options: {max-size: 10m, max-file: "5"}}
+
+x-server: &server
+  <<: *locked
+  image: codetrace-server
+  build: {context: ., dockerfile: server/Dockerfile}
+  tmpfs: ["/tmp:mode=1777,size=64m"]
+
+services:
+  # The only door. It adds the caller's real address, which the limits depend on, and HTTPS when SITE is a domain
+  caddy:
+    <<: *locked
+    image: caddy:2-alpine
+    cap_add: [NET_BIND_SERVICE]
+    ports:
+      - "${LISTEN:-127.0.0.1}:${PORT:-4180}:8080"
+    environment:
+      SITE: ${SITE:-:8080}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    tmpfs: ["/config", "/tmp"]
+    networks: [public, to-web, to-api]
+    depends_on: {web: {condition: service_healthy}, api: {condition: service_healthy}}
+    mem_limit: 256m
+    pids_limit: 100
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2020/"]
+      interval: 10s
+
+  web:
+    <<: *locked
+    image: codetrace-web
+    build: web
+    tmpfs: ["/tmp", "/app/.next/cache:uid=1000"]
+    networks: [to-web]
+    mem_limit: 512m
+    pids_limit: 100
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      start_period: 20s
+
+  api:
+    <<: *server
+    command: [api]
+    environment:
+      DATABASE_URL_FILE: /secrets/database_url
+      SEAL_PUBLIC_KEY_FILE: /secrets/seal_public
+      ORIGIN: ${ORIGIN:-http://localhost:4180}
+      PROXIES: "1"
+      SIGNUP: ${SIGNUP:-on}
+      OLLAMA_URL: ${OLLAMA_URL:-}
+    volumes: [{type: volume, source: secrets, target: /secrets, read_only: true, volume: {subpath: api}}]
+    networks: [to-api, api-db]
+    depends_on: {migrate: {condition: service_completed_successfully}}
+    mem_limit: 1g  # four password checks at once need 64 MB each, and three uploads 50 MB
+    pids_limit: 200
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 10s
+      start_period: 20s
+
+  # Talks to GitHub and to the AI. The only one that can open a sealed AI key
+  online:
+    <<: *server
+    command: [worker, online]
+    environment:
+      DATABASE_URL_FILE: /secrets/database_url
+      SEAL_PRIVATE_KEY_FILE: /secrets/seal_private
+      SEAL_PUBLIC_KEY_FILE: /secrets/seal_public
+      OLLAMA_URL: ${OLLAMA_URL:-}
+    volumes: [{type: volume, source: secrets, target: /secrets, read_only: true, volume: {subpath: online}}]
+    networks: [internet, online-db]
+    depends_on: {migrate: {condition: service_completed_successfully}}
+    mem_limit: 512m
+    pids_limit: 100
+    healthcheck: &alive
+      test: ["CMD", "python", "-c", "import os, time; assert time.time() - os.path.getmtime('/tmp/alive') < 120"]
+      interval: 30s
+      start_period: 20s
+
+  # Opens projects of strangers. No internet, no secrets but its own login to the database
+  offline:
+    <<: *server
+    command: [worker, offline]
+    environment:
+      DATABASE_URL_FILE: /secrets/database_url
+    volumes: [{type: volume, source: secrets, target: /secrets, read_only: true, volume: {subpath: offline}}]
+    tmpfs: ["/tmp:mode=1777,size=600m,noexec,nosuid"]
+    networks: [offline-db]
+    depends_on: {migrate: {condition: service_completed_successfully}}
+    mem_limit: 3g  # the analysis itself is stopped at 2 GB
+    cpus: 2
+    pids_limit: 100
+    healthcheck:
+      <<: *alive
+      test: ["CMD", "python", "-c", "import os, time; assert time.time() - os.path.getmtime('/tmp/alive') < 420"]
+
+  db:
+    <<: *locked
+    image: postgres:17-alpine
+    user: postgres
+    environment: {POSTGRES_PASSWORD_FILE: /secrets/password, POSTGRES_DB: codetrace}
+    volumes:
+      - database:/var/lib/postgresql/data
+      - {type: volume, source: secrets, target: /secrets, read_only: true, volume: {subpath: db}}
+    tmpfs: ["/tmp", "/run/postgresql:uid=70,gid=70,mode=0770"]
+    shm_size: 128m
+    networks: [api-db, online-db, offline-db, setup]
+    depends_on: {keys: {condition: service_completed_successfully}}
+    mem_limit: 1g
+    pids_limit: 200
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-U", "postgres", "-d", "codetrace"]
+      interval: 5s
+      start_period: 30s
+
+  # Once: makes the passwords and keys that don't exist yet
+  keys:
+    <<: *server
+    command: [secrets, /secrets]
+    volumes: ["secrets:/secrets"]
+    network_mode: none
+    restart: "no"
+
+  # Once: creates or updates the tables, and gives each part its rights
+  migrate:
+    <<: *server
+    command: [migrate]
+    environment:
+      DATABASE_URL_FILE: /secrets/database_url
+      API_DB_PASSWORD_FILE: /secrets/api
+      ONLINE_DB_PASSWORD_FILE: /secrets/online
+      OFFLINE_DB_PASSWORD_FILE: /secrets/offline
+    volumes: [{type: volume, source: secrets, target: /secrets, read_only: true, volume: {subpath: migrate}}]
+    networks: [setup]
+    depends_on: {db: {condition: service_healthy}}
+    restart: "no"
+
+  # A copy of the database every day, kept for 14 days
+  backup:
+    <<: *locked
+    image: postgres:17-alpine
+    user: postgres
+    entrypoint: ["sh", "/backup.sh"]
+    environment: {PGHOST: db, PGUSER: postgres, PGDATABASE: codetrace, PASSWORD_FILE: /secrets/password}
+    volumes:
+      - ./deploy/backup.sh:/backup.sh:ro
+      - backups:/var/lib/postgresql/data  # this folder of the image belongs to the user postgres
+      - {type: volume, source: secrets, target: /secrets, read_only: true, volume: {subpath: db}}
+    tmpfs: ["/tmp"]
+    networks: [setup]
+    depends_on: {migrate: {condition: service_completed_successfully}}
+    mem_limit: 256m
+    pids_limit: 50
+    healthcheck: # there is a copy from the last 26 hours
+      test: ["CMD-SHELL", "find /var/lib/postgresql/data -name '*.dump' -mmin -1560 | grep -q ."]
+      interval: 10s
+
+networks:
+  public: {}
+  internet: {}
+  to-web: {internal: true}
+  to-api: {internal: true}
+  api-db: {internal: true}
+  online-db: {internal: true}
+  offline-db: {internal: true}
+  setup: {internal: true}
+
+volumes:
+  secrets: {}
+  database: {}
+  backups: {}
+  certificates: {}

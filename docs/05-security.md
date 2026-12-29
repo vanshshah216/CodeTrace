@@ -1,6 +1,6 @@
 # Security check
 
-Checked on 24 December 2026, after Milestones 1 and 2. The check is repeated after every milestone.
+The analyzer was checked on 24 December 2026, after Milestones 1 and 2. The [server, the website and the containers](#the-server-the-website-and-the-containers) followed on 29 December. The check is repeated after every milestone.
 
 **Result:** nothing from an uploaded project was ever run, and no file landed outside its folder. But the check found 9 weaknesses, mostly ways to crash the program or keep it busy. All 9 are fixed.
 
@@ -63,18 +63,49 @@ Stage 3 grades answers. The AI gets the question, the facts and your answer, but
 
 To repeat the numbers about hidden keys, run `uv run python eval/hidden_keys.py`.
 
-## What is not protected yet
+## The server, the website and the containers
 
-Most of these points need parts that don't exist yet. They are part of the milestone in the last column.
+Checked on 29 December 2026, after Milestones 4 to 6. Now strangers can reach CodeTrace, so the question is: what can someone do from the outside, and what if one part is taken over anyway? The [design](07-platform-design.md#threats-and-answers) lists each threat with its answer.
 
-| Risk | Why it is open | Milestone |
-|---|---|---|
-| A secret without a telling name or form is sent to an AI | It looks like any other text. You can read the exact text before you agree | Stays open |
-| Text in a project gives orders to the AI | It is marked as material, and comments are not sent. Names and lines in explanations are checked, and so are quotes from answers. Wrong sentences that use real names can still pass | Stays open |
-| One user sees another user's project | There are no users yet | 4 |
-| Someone uploads hundreds of projects to block the server | There is no server yet | 4 |
-| The process that reads a project can still open files and the network | A flaw in the Tree-sitter library could be used for that. On a server it needs a locked container | 4 |
-| Login, sessions and attacks through the browser | There is no website yet | 5 |
+### How it was checked
+
+| Check | Result |
+|---|---|
+| Every address is called without a login, and with the login of another person | Closed. A test does this for each address, also for new ones |
+| 1,970 requests with hostile values, bodies and addresses are sent to all 35 addresses | One weakness (number 5 below), fixed |
+| The three logins to the database are used directly, as if a part had been taken over | Each one only reaches its own work |
+| 41 protections are removed one at a time, to see whether the tests notice | All 41 are noticed |
+| Two end-to-end tests with the finished website, which also try five links to foreign pages after the login | Nobody leaves the website. No script of others can run |
+| The database and backup containers run locked: no rights, no disk to write to, no internet | They work. The other containers are checked by `sh deploy/check.sh`, see below |
+| Known flaws in the 38 Python and all JavaScript libraries | None found |
+
+### What was found and fixed
+
+| # | Weakness | What could happen | Fix |
+|---|---|---|---|
+| 1 | Next.js believes an address that the visitor made up | Someone could try passwords without limit, with a new made-up address each time | Caddy stands in front and replaces it |
+| 2 | An error message repeated the text of the user | It could end up in the logs | Messages only name the field |
+| 3 | A failed logout looked like a real one | On a shared computer, the next person would still be logged in | The page says so |
+| 4 | The website could reach the API directly in its network | One more way, if the website is taken over | Separate networks |
+| 5 | A null character in a name or path | "Error 500". Nothing leaked, but the log would fill up | Refused at one place for all addresses |
+
+### If something was stolen
+
+| What | Do this |
+|---|---|
+| A person's password or recovery code | They set a new password in the settings. All other logins end at once |
+| A copy of the database | Passwords, logins and recovery codes in it are only hashes, and AI keys are sealed. Names, code without secrets, and answers can be read. End all logins: `docker compose exec db psql -U postgres -d codetrace -c "delete from logins"`, and tell the people |
+| The volume `secrets` | Run `sh deploy/new-secrets.sh`. It makes everything new, logs everybody out and deletes the saved AI keys. Tell the people to delete their old AI key at the service |
+
+## What stays open
+
+| Risk | Why it is open |
+|---|---|
+| A secret without a telling name or form is sent to an AI | It looks like any other text. You can read the exact text before you agree |
+| Text in a project gives orders to the AI | It is marked as material, and comments are not sent. Names and lines in explanations are checked, and so are quotes from answers. Wrong sentences that use real names can still pass |
+| One person makes many accounts | There is no e-mail to prove who somebody is. Limits for each address slow it down. `SIGNUP=off` closes the registration |
+| Many computers attack at the same time | That needs a service in front of the server, such as Cloudflare |
+| A flaw in Docker or in the operating system | Install updates |
 
 ## Limits of this check
 

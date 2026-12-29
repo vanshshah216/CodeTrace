@@ -25,6 +25,8 @@ WEAKNESSES = [
     ("changes from other websites", "main.py", 'headers.get(b"origin") != settings().origin', "False", ACCOUNTS),
     ("origin only has to begin right", "main.py", 'headers.get(b"origin") != settings().origin', 'not headers.get(b"origin", "").startswith(settings().origin)', ACCOUNTS),
     ("any size without a stated length", "main.py", "if size > most:", "if False:", PROJECTS),
+    ("null characters in a body", "api/common.py", 'if isinstance(value, str) and "\\0" in value:', "if False:", "tests/test_hostile.py"),
+    ("null characters in an address", "main.py", 'or b"%00" in scope["query_string"]', "", "tests/test_hostile.py"),
     ("no protective headers", "main.py", ", *HEADERS,", ",", ACCOUNTS),
     ("cookie readable for scripts", "api/accounts.py", "max_age=DAYS * 86_400, httponly=True", "max_age=DAYS * 86_400, httponly=False", ACCOUNTS),
     ("cookie without https", "api/accounts.py", 'samesite="lax", secure=settings().secure, path="/")\n\n\ndef log_out', 'samesite="lax", path="/")\n\n\ndef log_out', ACCOUNTS),

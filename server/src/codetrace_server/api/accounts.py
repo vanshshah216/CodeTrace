@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 
 from codetrace.gateway import SERVICES
 from fastapi import APIRouter, Request, Response
-from pydantic import BaseModel, StringConstraints
+from pydantic import StringConstraints
 from sqlalchemy import delete, select, text
 from sqlalchemy.exc import IntegrityError
 
@@ -15,7 +15,7 @@ from .. import limits, security
 from ..config import settings
 from ..db import AiKey, Login, User
 from ..errors import Problem
-from .common import Db, Me, address, cookie_name
+from .common import Body, Db, Me, address, cookie_name
 
 router = APIRouter()
 DAYS = 30  # until a login ends
@@ -24,27 +24,27 @@ PASSWORD = Annotated[str, StringConstraints(min_length=1, max_length=200)]
 WRONG = "The name or password is wrong."
 
 
-class Account(BaseModel):
+class Account(Body):
     name: NAME
     password: PASSWORD
 
 
-class Recovery(BaseModel):
+class Recovery(Body):
     name: NAME
     code: Annotated[str, StringConstraints(max_length=60)]
     password: PASSWORD
 
 
-class NewPassword(BaseModel):
+class NewPassword(Body):
     old: PASSWORD
     new: PASSWORD
 
 
-class Confirmed(BaseModel):
+class Confirmed(Body):
     password: PASSWORD
 
 
-class Ai(BaseModel):
+class Ai(Body):
     service: Literal["groq", "gemini", "openrouter", "ollama"]
     key: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300, pattern=r"^[\x21-\x7e]*$")] = ""
 

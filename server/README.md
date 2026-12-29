@@ -11,10 +11,11 @@ src/codetrace_server/
   grading.py     from an answer to marks
   progress.py    coverage and plan, without database or clock
   security.py    passwords, tokens, sealed AI keys
-  setup.py       tables, and the rights of each part
+  setup.py       tables, passwords, and the rights of each part
+  status.py      is everything all right?
 migrations/      the tables, step by step
 tests/           against a real PostgreSQL, with the real, limited roles
-checks/          load.py measures, weaken.py puts 39 weaknesses back and sees whether the tests notice
+checks/          load.py measures, weaken.py puts 41 weaknesses back and sees whether the tests notice
 ```
 
 ## Start it for development

@@ -1,24 +1,64 @@
 # CodeTrace
 
-A platform that reads a software project and prepares its author for interview questions about it. Milestones 1 and 2 of 6 are built, and [stages 1 to 3 of 4](docs/06-milestone-3-design.md) of Milestone 3.
+CodeTrace reads your software project and prepares you for the interview about it. It asks what an interviewer would ask, and checks each answer against the lines of code that prove it.
+
+**The idea:** a program works out the facts from the code, and only then an AI compares your answer with them. The AI never decides what is true. So every correction comes with the line that proves it, and most of CodeTrace works without any AI.
+
+Works with JavaScript, TypeScript, Python and Java. Free, and it runs on your own computer.
+
+## Start it
+
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+
+```powershell
+docker compose up -d --build --wait
+```
+
+Then open http://localhost:4180, create an account and import a ZIP file or a public GitHub link. More in [operations](docs/08-operations.md).
+
+## What it does
+
+| Understand | Practise | Defend |
+|---|---|---|
+| How the parts work together | Quizzes: which function, what happens if, find the mistake | "Tell me about this project" |
+| Each request, from the click to the database | Explain your code in your own words, with follow-up questions | Why you chose this, and what else you could have used |
+| Code, with who uses what | Mock interviews, system design | Which claims of your resume the code supports |
+| Your technologies, with their drawbacks | Progress, weak spots, and a plan up to the day of the interview | |
+
+## How it works
+
+```mermaid
+flowchart LR
+  P[Your project] --> T[Tree-sitter reads the code]
+  T --> M[Map: routes, calls, checks, data]
+  M --> F[Facts with their lines]
+  F --> Q[Questions]
+  Q --> Y[Your answer]
+  Y --> A[AI compares]
+  F --> A
+  A --> C[Program checks each quote]
+  C --> R[Feedback with proof]
+```
+
+The code of your project is never run. How often CodeTrace is right was measured on real public projects: see [questions](docs/04-question-accuracy.md), [analyzer](docs/03-analyzer-accuracy.md) and [grading](docs/06-milestone-3-design.md#stage-3-as-built).
+
+## Where things are
 
 | Folder | What it holds |
 |---|---|
-| [guides](guides) | One PDF per finished milestone: what was built, where the code is and how it works. **Start here** |
-| [analyzer](analyzer) | The program, its tests and its accuracy checks |
-| [docs](docs) | Research, design, build order, test results and the [security check](docs/05-security.md) |
+| [analyzer](analyzer) | Python. Reads projects, writes questions, grades answers. Also works alone in a terminal |
+| [server](server) | Python, FastAPI, PostgreSQL. Accounts, jobs, practice, progress |
+| [web](web) | TypeScript, Next.js. The website |
+| [deploy](deploy), `compose.yaml` | Containers, backups, checks |
+| [docs](docs) | Research, design, measurements, [security](docs/05-security.md), [operations](docs/08-operations.md) |
+| [guides](guides) | A PDF for each milestone: what was built, where the code is and how it works |
 
-## Try it
+## Use it in a terminal
 
-You need [uv](https://docs.astral.sh/uv/). Open a terminal in the `analyzer` folder:
+Only the analyzer, without a server. You need [uv](https://docs.astral.sh/uv/). In the `analyzer` folder:
 
 ```powershell
 uv run codetrace ..\guides\source\example --route "POST /api/orders"
 uv run codetrace quiz ..\guides\source\example
 uv run codetrace interview ..\guides\source\example
-uv run pytest
 ```
-
-Replace the example with a folder, a ZIP file or a public GitHub link to use your own project.
-
-The first command prints how one click travels through the example shop. The second asks questions about it, and the third lets you answer in your own words. The last one runs the tests.

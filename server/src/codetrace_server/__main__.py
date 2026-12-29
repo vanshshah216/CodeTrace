@@ -1,8 +1,9 @@
-"""python -m codetrace_server api | worker online | worker offline | migrate | keys"""
+"""python -m codetrace_server api | worker online | worker offline | migrate | keys | secrets FOLDER | status"""
 
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
 from . import logs
 from .config import read
@@ -32,6 +33,14 @@ def main() -> None:
         from .setup import migrate
 
         migrate()
+    elif command[:1] == ["secrets"] and len(command) == 2:
+        from .setup import make_secrets
+
+        make_secrets(Path(command[1]))
+    elif command == ["status"]:
+        from .status import show
+
+        sys.exit(show())
     else:
         sys.exit(__doc__)
 

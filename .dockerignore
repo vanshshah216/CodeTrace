@@ -1,0 +1,13 @@
+# Only what the server image needs. web/ has its own list
+*
+!analyzer/pyproject.toml
+!analyzer/uv.lock
+!analyzer/README.md
+!analyzer/src
+!server/pyproject.toml
+!server/uv.lock
+!server/README.md
+!server/src
+!server/migrations
+**/__pycache__
+**/*.pyc

@@ -1,0 +1,40 @@
+{
+	admin off
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 130s
+			idle 2m
+		}
+		max_header_size 32KB
+	}
+}
+
+# :8080 on your own computer, or a domain. For a domain, Caddy gets and renews the HTTPS certificate itself.
+{$SITE} {
+	handle /api/* {
+		# The API has its own, stricter limits
+		request_body {
+			max_size 51MB
+		}
+		reverse_proxy api:8000 {
+			transport http {
+				response_header_timeout 150s
+			}
+		}
+	}
+	handle {
+		request_body {
+			max_size 64KB
+		}
+		encode zstd gzip
+		reverse_proxy web:3000
+	}
+	header -Server
+}
+
+# Only for the health check inside the container
+http://127.0.0.1:2020 {
+	bind 127.0.0.1
+	respond 200
+}

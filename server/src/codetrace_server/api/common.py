@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import Depends, Request
+from pydantic import BaseModel, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session, defer
 
@@ -16,6 +17,17 @@ from ..errors import NotFound, Problem
 from ..security import fingerprint
 
 Db = Annotated[Session, Depends(session)]
+
+
+class Body(BaseModel):
+    """What a request may contain. PostgreSQL can't store a null character, so no text has one."""
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def no_null(cls, value: object) -> object:
+        if isinstance(value, str) and "\0" in value:
+            raise ValueError("null character")
+        return value
 
 
 def cookie_name() -> str:

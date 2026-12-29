@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 from pathlib import Path
 
 from alembic import command
@@ -10,6 +11,7 @@ from psycopg import sql
 from sqlalchemy import create_engine
 
 from .config import read, settings
+from .security import new_seal
 
 ROLES = ("api", "online", "offline")
 # Deleting a project removes its rows in all tables. PostgreSQL does that as the owner, so no role needs these rights.
@@ -50,6 +52,28 @@ POLICIES = """
     drop policy if exists finding on projects;
     create policy finding on projects for select to codetrace_offline using (true);
 """
+
+
+def make_secrets(place: Path, host: str = "db", name: str = "codetrace") -> None:
+    """A folder of passwords and keys for each container of compose.yaml. It mounts only its own, so a container that is taken over
+    knows nothing about the others. What exists stays: with another seal key, no saved AI key could be opened any more."""
+    if (place / "done").exists():
+        return
+    owner, *passwords = (secrets.token_hex(24) for _ in range(4))
+    own = dict(zip(ROLES, passwords, strict=True))
+    private, public = new_seal()
+    urls = {role: f"postgresql+psycopg://codetrace_{role}:{password}@{host}/{name}" for role, password in own.items()}
+    files = {
+        "db/password": owner,
+        "migrate/database_url": f"postgresql+psycopg://postgres:{owner}@{host}/{name}",
+        **{f"migrate/{role}": password for role, password in own.items()},
+        **{f"{role}/database_url": url for role, url in urls.items()},
+        "api/seal_public": public, "online/seal_public": public, "online/seal_private": private,
+        "done": "",
+    }
+    for file, text in files.items():
+        (place / file).parent.mkdir(exist_ok=True)
+        (place / file).write_text(text, "utf-8")
 
 
 def migrate() -> None:

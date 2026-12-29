@@ -10,7 +10,7 @@ from codetrace.grade import MAX_ANSWER, harder
 from codetrace.open_questions import OpenQuestion
 from codetrace.quiz import pick
 from fastapi import APIRouter
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import Field, StringConstraints
 from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, defer
@@ -19,7 +19,7 @@ from .. import grading, jobs, limits, progress
 from ..config import LIMITS
 from ..db import AiKey, Answer, Dispute, Practice, Project, Question
 from ..errors import Problem
-from .common import Db, Me, MyAnswer, MyPractice, MyQuestion, Ready
+from .common import Body, Db, Me, MyAnswer, MyPractice, MyQuestion, Ready
 
 router = APIRouter()
 MODES = {
@@ -35,27 +35,27 @@ STEP = 10  # between positions, so that a harder question fits in
 TEXT = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_ANSWER)]
 
 
-class Wanted(BaseModel):
+class Wanted(Body):
     mode: Literal["quiz", "open", "interview", "design", "technology", "introduction", "weak"]
     count: int = Field(5, ge=1, le=20)
     skill: Annotated[str, StringConstraints(max_length=40)] = ""
     about: Annotated[str, StringConstraints(max_length=2000)] = ""  # a file, function, route or technology
 
 
-class Given(BaseModel):
+class Given(Body):
     choice: list[Annotated[int, Field(ge=0, le=20)]] | None = Field(None, max_length=20)
     text: TEXT | None = None
 
 
-class Reply(BaseModel):
+class Reply(Body):
     text: Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_ANSWER)]
 
 
-class Marks(BaseModel):
+class Marks(Body):
     verdicts: list[Literal["stated", "contradicted", "missing", "can't tell"]] = Field(max_length=30)
 
 
-class Objection(BaseModel):
+class Objection(Body):
     fact: int = Field(ge=-1, le=30)
     wrong: Literal["fact", "verdict"]
 

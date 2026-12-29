@@ -11,7 +11,7 @@ from typing import Annotated
 from codetrace.ingest import IngestError, github_archive
 from codetrace.study import LESSONS
 from fastapi import APIRouter, Query, Request, Response
-from pydantic import BaseModel, StringConstraints
+from pydantic import StringConstraints
 from sqlalchemy import func, insert, select
 from sqlalchemy.orm import defer
 from starlette.concurrency import run_in_threadpool
@@ -20,7 +20,7 @@ from .. import jobs, limits
 from ..config import LIMITS
 from ..db import File, Project, Question, Upload, sessions
 from ..errors import NotFound, Problem
-from .common import Db, Me, MyProject, Ready, current_user
+from .common import Body, Db, Me, MyProject, Ready, current_user
 
 router = APIRouter(prefix="/projects")
 NAME = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
@@ -29,11 +29,11 @@ _uploading: set[uuid.UUID] = set()  # one at a time for each person
 WAIT, UPLOAD = 30, 120  # seconds until a place is free, and for the upload itself
 
 
-class Link(BaseModel):
+class Link(Body):
     url: Annotated[str, StringConstraints(max_length=300)]
 
 
-class Change(BaseModel):
+class Change(Body):
     name: NAME | None = None
     ai_allowed: bool | None = None
 

@@ -1,0 +1,12 @@
+# For a server on the internet. In .env:
+#   COMPOSE_FILE=compose.yaml:compose.public.yaml
+#   DOMAIN=codetrace.example
+services:
+  caddy:
+    environment: {SITE: "${DOMAIN:?Set DOMAIN in the file .env}"}
+    ports: !override
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+  api:
+    environment: {ORIGIN: "https://${DOMAIN}"}

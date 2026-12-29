@@ -72,6 +72,8 @@ def refuse(scope: Scope, most: int) -> JSONResponse | None:
     # A browser always names the page that sends a change. Another website can't pretend to be ours.
     if scope["method"] not in SAFE and headers.get(b"origin") != settings().origin:
         return failure(403, "This request came from another website.")
+    if "\0" in scope["path"] or b"%00" in scope["query_string"]:
+        return failure(400, "This request isn't possible.")
     length = headers.get(b"content-length", "")
     if length.isdigit() and int(length) > most:
         return failure(413, "This is too large.")
