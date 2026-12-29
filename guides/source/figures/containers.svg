@@ -1,0 +1,13 @@
+<svg viewBox="0 0 680 268" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, sans-serif" font-size="11" fill="#1b2230">
+<defs><marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6b85"/></marker></defs>
+<rect x="8" y="106" width="104" height="50" rx="5" fill="#fff8e3" stroke="#b58a1b"/>
+<g fill="#e8f0fb" stroke="#2f6fc4"><rect x="190" y="30" width="120" height="50" rx="5"/><rect x="190" y="106" width="120" height="50" rx="5"/><rect x="560" y="30" width="112" height="50" rx="5"/></g>
+<rect x="392" y="90" width="104" height="82" rx="5" fill="#eef1f6" stroke="#5b6b85"/>
+<rect x="560" y="106" width="112" height="50" rx="5" fill="#eaf6ee" stroke="#3a8f5c"/>
+<rect x="560" y="182" width="112" height="50" rx="5" fill="#eef1f6" stroke="#5b6b85"/>
+<g font-weight="600"><text x="20" y="127">caddy</text><text x="202" y="51">web</text><text x="202" y="127">api</text><text x="404" y="112">db</text><text x="572" y="51">online</text><text x="572" y="127">offline</text><text x="572" y="203">backup</text></g>
+<g font-size="10"><text x="20" y="144">the only door</text><text x="202" y="68">pages, no data</text><text x="202" y="144">accounts, rights</text><text x="404" y="130">PostgreSQL</text><text x="404" y="146">and the queue</text><text x="572" y="68">GitHub, AI</text><text x="572" y="144">strangers' ZIPs</text><text x="572" y="220">a copy each day</text></g>
+<g stroke="#5b6b85" fill="none" marker-end="url(#c)"><path d="M112 120H150V55H188"/><path d="M112 134H188"/><path d="M310 131H390"/><path d="M560 55H528V112H498"/><path d="M560 131H498"/><path d="M560 207H528V150H498"/><path d="M616 30V8"/><path d="M60 170V158"/></g>
+<g font-size="9.5" fill="#55627a"><text x="154" y="90">to-web</text><text x="122" y="150">to-api</text><text x="334" y="124">api-db</text><text x="506" y="50">online-db</text><text x="502" y="124">offline-db</text><text x="532" y="224">setup</text><text x="624" y="18">internet</text><text x="36" y="184">visitors</text></g>
+<text x="8" y="258" font-size="10" fill="#55627a">Each line is a network of its own. Where no line is, no connection is possible.</text>
+</svg>

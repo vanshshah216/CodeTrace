@@ -65,7 +65,7 @@ services:
     volumes: [{type: volume, source: secrets, target: /secrets, read_only: true, volume: {subpath: api}}]
     networks: [to-api, api-db]
     depends_on: {migrate: {condition: service_completed_successfully}}
-    mem_limit: 1g  # four password checks at once need 64 MB each, and three uploads 50 MB
+    mem_limit: 1g  # three password checks at once need 64 MB each, and three uploads 50 MB
     pids_limit: 200
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
@@ -101,7 +101,7 @@ services:
     tmpfs: ["/tmp:mode=1777,size=600m,noexec,nosuid"]
     networks: [offline-db]
     depends_on: {migrate: {condition: service_completed_successfully}}
-    mem_limit: 3g  # the analysis itself is stopped at 2 GB
+    mem_limit: 3g  # the analysis itself is stopped at 1.5 GB
     cpus: 2
     pids_limit: 100
     healthcheck:

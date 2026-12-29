@@ -34,3 +34,4 @@ pre code { background: none; padding: 0; font: inherit; }
 .ref { font-size: 8.8pt; table-layout: fixed; } .ref td { padding: 0.6mm 2mm 0.6mm 0; }
 .ref td.num { width: 9mm; text-align: right; color: #667; } .ref td:nth-child(2) { width: 58mm; } .ref td.in { padding-left: 4mm; } .ref td:nth-child(2) code { white-space: normal; background: none; padding: 0; }
 .listing td.src { background: none; } p:has(+ figure), p:has(+ table), p:has(+ ul), p:has(+ ol) { break-after: avoid; } .short, .out { break-inside: avoid; } .art { break-inside: avoid; } .art svg { width: 100%; height: auto; display: block; }
+.shot { break-inside: avoid; } .shot img { width: 100%; display: block; border: 0.2mm solid #b9c3d3; border-radius: 1.5mm; }

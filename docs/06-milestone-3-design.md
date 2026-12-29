@@ -1,6 +1,6 @@
 # Milestone 3: AI gateway and grading
 
-**Status: stages 1 to 3 of 4 are built** (24 December 2026). Stage 3 is waiting for review. See [stage 1](#stage-1-as-built), [stage 2](#stage-2-as-built) and [stage 3 as built](#stage-3-as-built). Stage 4 is still a plan.
+**Status (29 December 2026): built, but the grading is not measured yet.** See [stage 1](#stage-1-as-built), [stage 2](#stage-2-as-built) and [stage 3 as built](#stage-3-as-built). Of stage 4, the PDF guide, the public answer sets and 45 answers to mark are ready. The measurement needs a Groq key and the marks of a person.
 
 ## Goal
 
@@ -83,8 +83,6 @@ The result is compared with a simple method that only looks for matching words. 
 **The bar, set before measuring:** when the grader says "stated", it is wrong at most 5% of the time. Praise for a wrong answer is the worst mistake, because the user then repeats it in an interview.
 
 ## Build order
-
-You review each stage before the next one starts.
 
 | Stage | Result |
 |---|---|
@@ -300,14 +298,13 @@ Your answers now leave your computer if you use an online service. You are asked
 ### What is not proven yet
 
 - **The bar of 5% is not tested with a good AI.** There is no key yet, so no online service has graded anything.
-- **Claude wrote the 33 answers and their verdicts**, about one small project. Your 40 answers and the public sets in stage 4 are the real test.
+- **Claude wrote the 33 answers and their verdicts**, about one small project. The 45 answers for you to mark and the public sets in stage 4 are the real test.
 - **Order and roles are not checked by the program.** "At the end `protect` checks the user" can pass, although it runs first. So can `signUp` in the controller for `signUp` in the frontend, because both have the same name. This was the one wrong "stated" of the local model.
 - **Long quotes cost right verdicts.** If the AI quotes "it lowers the stock with takeStock and then saves the order" for the stock, the check sees the order as well and says "can't tell".
 - **Only facts are judged.** If you say something wrong that no fact is about, nobody notices. The result says so.
 - **English only.** The program's word lists are English, so an answer in another language will often become "can't tell". This was not measured.
 
-## Decisions for you
+## What stage 4 still needs
 
-1. **Is stage 3 right?** Needed before stage 4.
-2. **Which AI?** Needed for stage 4, because the local model is too weak to grade answers. For Groq or Gemini you create a free key yourself and put it in an environment variable. It should never be pasted into a chat.
-3. **May the two public answer sets be downloaded, and will you mark 40 answers?** Needed before stage 4.
+1. **A free Groq key.** The local model is too weak to grade answers. In the folder `analyzer`, `eval/key.ps1` asks for the key without showing it. It should never be pasted into a chat.
+2. **Your marks.** `uv run python eval/mark.py` shows 45 answers from 9 projects, one after the other. It saves after each one.

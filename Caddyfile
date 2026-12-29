@@ -28,7 +28,11 @@
 			max_size 64KB
 		}
 		encode zstd gzip
-		reverse_proxy web:3000
+		reverse_proxy web:3000 {
+			# The pages need no login. So whoever takes over the website can't collect any, and can't set one
+			header_up -Cookie
+			header_down -Set-Cookie
+		}
 	}
 	header -Server
 }

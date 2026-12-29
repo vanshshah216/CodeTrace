@@ -364,3 +364,247 @@ is_right | Compares a reply with the answer. The order only counts for “sequen
 show | The question as text, without hidden terminal commands.
 explain | The answer, the explanation and the lines that prove it.
 run | Asks the questions one by one and keeps the score for each skill.
+
+# open_questions.py
+Fact | One proven statement, with its lines, its kind and the names in it.
+CodeLine | One line of code with a short name such as `A12`, its file and the function around it.
+OpenQuestion | A question with its facts and the code that an explanation may use.
+OpenQuestion.to_dict | Turns the question into plain data.
+OpenQuestion.from_dict | Builds the question again from plain data.
+OpenBuilder | Writes all open questions of one project.
+OpenBuilder.__init__ | Prepares the map, the search and the names of all classes and models.
+OpenBuilder.build | All questions of the three kinds.
+OpenBuilder.name | The name of a function, without its file.
+OpenBuilder.listed | Up to five requests in one text, and how many more there are.
+OpenBuilder.operation | Turns one database operation and the calls that lead to it into a fact.
+OpenBuilder.question | Puts a question together: facts, lines of code, calls and an id that stays the same.
+OpenBuilder.inside | The smallest function or class around a line.
+build_open_questions | Entry point. Returns each question once.
+
+# redact.py
+_in_order | The matches of several patterns, in the order in which they stand in the text.
+_value | A text in the code, without its quotes.
+_inside | The place of a text without its quotes, unless it is harmless.
+_unquoted | Finds secrets without quotes, such as `password: hunter2` in a comment.
+
+# gateway.py
+Service | One AI service: address, model, name of its key, and what it does with your text.
+Service.local | Whether it runs on this computer.
+Service.key | Your key for it.
+Service.ready | Whether it can be used now.
+Reply | A checked reply, the service it came from, and whether it was a saved one.
+Gateway._allowed | Asks you once for each service, and remembers the answer.
+Gateway._file | The name of the file for a saved reply. It is a hash of the request.
+Gateway._load | A saved reply that isn't older than 30 days.
+_body | The request in the form that all four services understand.
+_NoRedirects.redirect_request | Refuses to go on to another address.
+
+# explain.py
+Sentence | One sentence of an explanation, and the lines that show it.
+Explanation | The sentences that were kept, those that were dropped, and the service.
+explain | Asks the AI, checks each sentence and keeps the good ones.
+material | The text for the AI: the topic, the facts and the numbered code.
+on | All words that count as being on a line: its text, its function, its file and its models.
+
+# grade.py
+material | The text for the AI: the question, the numbered facts and the answer.
+_routes | Whether a quote names enough of the requests in a fact.
+_operation | Whether a quote says what happens to which table.
+_overlap | How well some words fit a name.
+topic | What a fact is about, so that two hints in a row aren't about the same thing.
+
+# interview.py
+interview | The command `codetrace interview`.
+Interview | One interview in the terminal.
+Interview.run | Asks all questions and prints the sum at the end.
+Interview.one | One question: answer, verdicts, follow-ups, result, and perhaps a harder question.
+Interview.judge | Grades an answer. If that fails, it says why.
+Interview.disagree | Asks what is wrong, takes the verdict out of the count and saves the case.
+Interview.say | Prints a text without hidden characters.
+Interview.ask | Reads one line. Ctrl+C ends the interview.
+count | How many marks have this verdict.
+result | The text after a question.
+shown | One fact with its verdict, your words and the lines.
+facts | The facts of a question, for when no AI compares them.
+described | An explanation as text, with its places in the code.
+
+# disputes.py
+load | All saved cases.
+forget | Deletes them.
+
+# ai.py
+ai | The command `codetrace ai`.
+_describe | One line about a service.
+_case | One dispute as text.
+_try_out | Sends a small example, to see whether a service works.
+
+# server/main.py
+Gate.__init__ | Remembers the app behind it.
+Gate.__call__ | Handles one request: checks it, passes it on, adds the headers and writes one line into the log.
+refuse | The reasons to stop a request at the door: a foreign website, a null character, too large.
+failure | An error in the form that all addresses use.
+create_app | Puts the app together: all addresses, the texts of errors, and the gate.
+
+# server/api/common.py
+Body.no_null | Refuses a text with a null character.
+current_user | The person who belongs to the login cookie, or “Please log in.”
+my_project | One project, if it belongs to this person.
+my_ready_project | The same, if its analysis is finished.
+my_practice | One practice, if its project belongs to this person.
+my_question | One question, if its project belongs to this person. It stays locked until the request ends.
+
+# server/api/accounts.py
+Account | What a login or a new account must contain: name and password.
+Recovery | Name, recovery code and a new password.
+NewPassword | The old and the new password.
+Confirmed | The password, to confirm that the account may be deleted.
+Ai | A service and its key.
+log_in | Saves a new login and sets the cookie.
+log_out_everywhere | Deletes all logins of a person.
+signup | A new account. Returns the recovery code, once.
+login | Checks name and password.
+logout | Deletes this login and the cookie.
+change_password | A new password. All other logins end.
+who | Name, chosen AI, and whether the server offers a local AI.
+delete_account | Deletes the account and everything that belongs to it.
+save_key | Seals an AI key and stores it.
+remove_key | Deletes the AI key.
+health | Whether the API reaches the database.
+
+# server/api/projects.py
+Link | A GitHub link.
+Change | A new name, or whether the AI may be used.
+short | What the website needs about a project in a list.
+check_room | Whether this person may import another project.
+mine | All projects of a person.
+from_github | Checks the link and adds a job for the online worker.
+_read | Reads the upload piece by piece, and stops if it is too large or no ZIP.
+_allowed | Checks the login and the limits before the file is read.
+_store | Saves project, ZIP and job together.
+one | One project with its overview.
+change | Changes the name or the permission for the AI.
+remove | Deletes a project and everything below it.
+files | The list of files.
+file | One file with its text and functions.
+
+# server/api/practice.py
+Wanted | Which kind of practice, how many questions, and what they should be about.
+Given | An answer: chosen options, or a text.
+Reply | The answer to a follow-up question.
+Marks | The marks that people give themselves.
+Objection | Which fact is wrong, or which verdict.
+start | Chooses the questions and saves a new practice.
+read | One practice with all its questions.
+give | Takes an answer. A quiz is marked at once, a text goes to the AI or to the person.
+count_ai | Counts how often a person used the AI today.
+mark | Saves the marks that people gave themselves.
+save | Writes several values into an answer.
+explain | Orders an explanation of the code.
+explanation | The explanation, as soon as it is there.
+
+# server/api/preparation.py
+Decided | One entry of the decision log.
+Planned | The day of the interview and the minutes for each day.
+Claims | Lines of a resume.
+save_plan | Saves day and minutes, and returns the plan.
+decisions | The decision log.
+check_line | What the code shows about one line of a resume.
+says | Whether a line names this technology. “JavaScript” doesn't name “Java”.
+
+# server/db.py
+Base | How Python types are stored in PostgreSQL.
+key | An id that can't be guessed.
+now | The time at which a row was made.
+belongs | A link to another table. If that row is deleted, this one goes too.
+User | A person: name, and the hashes of password and recovery code.
+Login | One login: the hash of the cookie, and when it ends.
+AiKey | A sealed AI key.
+Project | A project with its state and its overview.
+Upload | The ZIP, only until it is analysed.
+File | One source file without secrets, with its functions.
+Question | One question with its solution.
+Practice | One quiz or interview.
+Dispute | One objection.
+Decision | One entry of the decision log.
+Plan | The day of the interview and the minutes for each day.
+Job | One piece of work for a worker.
+sessions | The connections to the database, with time limits.
+
+# server/worker.py
+download | Loads the ZIP from GitHub and adds a job for the offline worker.
+analyze | Runs the analyzer in its own process, and returns what to save.
+row | Turns one question into a row for the database.
+grade | Has an answer compared by the AI.
+explain | Has code explained by the AI.
+service_of | The AI service of a person, with the opened key.
+give_up | Ends a job as failed, and tells the user why.
+loop | Takes one job after another.
+run | Starts a worker: four at once for the online one, one for the offline one.
+
+# server/grading.py
+quiz | Marks a quiz question. No AI is needed.
+by_hand | Turns the marks that people gave themselves into a result.
+plain | A mark as plain data.
+read | Marks from the database, together with their facts.
+explanation | An explanation as plain data.
+
+# server/progress.py
+task | One thing to do on a day.
+
+# server/security.py
+hash_password | The slow hash of a password.
+new_token | A random number for a login.
+code_fingerprint | The hash of a recovery code, however it was typed.
+unseal | Opens an AI key, if it belongs to this person.
+new_seal | A new pair of keys for sealing.
+
+# server/limits.py
+limit | Counts, and refuses if it was too often.
+tidy | Deletes old counters.
+
+# server/setup.py
+migrate | The command `migrate`: tables first, then rights.
+upgrade | Brings the tables to the newest version.
+folder | Where the steps for the tables are.
+set_rights | Creates the three logins and gives them exactly their rights.
+
+# server/status.py
+show | Prints the report. Ends with 1 if something is wrong.
+
+# server/config.py
+read | One setting, from the environment or from a file.
+Settings | All settings in one place.
+Settings.secure | Whether the public address uses HTTPS.
+settings | Reads the settings once.
+
+# server/logs.py
+Lines | Writes each event as one line of JSON.
+Lines.format | Builds this line, only from allowed fields.
+start | Turns the log on.
+
+# server/errors.py
+Problem.__init__ | Keeps the status and the text.
+NotFound.__init__ | The same text for “doesn't exist” and “isn't yours”.
+
+# server/__main__.py
+main | Starts the part that the command names.
+
+# report.py
+build_report | Collects everything about a project: overview, files and questions.
+summary | The numbers about a project.
+
+# study.py
+Study | What there is to talk about besides the facts.
+Study.__init__ | Uses the map and the search of the open questions.
+Study.technologies | The technologies a project uses, with their lines and lessons.
+Study.questions | All questions about technologies, system design and the introduction.
+Study.lessons | The questions about each technology.
+Study.points | Turns a prepared question and its points into an open question.
+Study.designs | System design questions about real requests of the project.
+Study.findings | All points to check, at most five of each kind.
+Study.without_check | Requests that change data with no check before them.
+Study.without_limit | Functions that read a whole table.
+Study.without_answer | Requests of the frontend that no route answers.
+Study.secrets | Lines that seem to hold a password or key.
+Study.long_functions | The three longest functions with 80 lines or more.
+Study.untested | Projects without tests.

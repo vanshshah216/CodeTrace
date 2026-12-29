@@ -5,6 +5,7 @@ import { type FormEvent, type KeyboardEvent, type ReactNode, useState } from "re
 import { Feedback, MarkYourself } from "@/components/feedback";
 import { Button, inputLook, Notice, Rich } from "@/components/ui";
 import { api, message } from "@/lib/api";
+import { LONGEST_ANSWER } from "@/lib/text";
 import type { Answer } from "@/lib/types";
 
 /** What was said, like in a conversation: the interviewer on the left, the user marked by a line. */
@@ -58,10 +59,17 @@ function Reply({
           if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) submit();
         }}
         rows={rows}
-        maxLength={4000}
+        maxLength={LONGEST_ANSWER}
         placeholder={placeholder}
         className={`${inputLook} resize-y leading-relaxed`}
       />
+      {text.length > LONGEST_ANSWER * 0.8 && (
+        <p role="status" className={`mt-1.5 text-sm ${text.length < LONGEST_ANSWER ? "text-soft" : "text-bad"}`}>
+          {text.length < LONGEST_ANSWER
+            ? `${(LONGEST_ANSWER - text.length).toLocaleString("en")} characters left`
+            : "This is as long as an answer can be. A longer text was cut off here."}
+        </p>
+      )}
       {error && (
         <Notice tone="bad" className="mt-3">
           {error}

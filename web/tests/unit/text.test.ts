@@ -1,11 +1,17 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { area, count, day, list, pieces, split, summarize, task, today } from "../../src/lib/text.ts";
+import { area, count, day, LONGEST_ANSWER, list, pieces, split, summarize, task, today } from "../../src/lib/text.ts";
 import type { Overview, Route } from "../../src/lib/types.ts";
 
 test("names are taken apart", () => {
   assert.deepEqual(split("backend/orders.js::Orders.create"), { path: "backend/orders.js", name: "Orders.create", file: "orders.js" });
   assert.deepEqual(split("index.js"), { path: "index.js", name: "", file: "index.js" });
+});
+
+test("an answer that can be typed is never too long for the server", () => {
+  const source = readFileSync(new URL("../../../analyzer/src/codetrace/grade.py", import.meta.url), "utf-8");
+  assert.equal(Number(/^MAX_ANSWER = ([\d_]+)/m.exec(source)?.[1]?.replaceAll("_", "")), LONGEST_ANSWER);
 });
 
 test("numbers and lists read like sentences", () => {

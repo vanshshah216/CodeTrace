@@ -6,6 +6,8 @@ export function split(id: string): { path: string; name: string; file: string } 
   return { path, name, file: path.split("/").pop() ?? path };
 }
 
+export const LONGEST_ANSWER = 3000; // characters. The server refuses more
+
 export const isRoute = (id: string) => id.startsWith("route::");
 export const count = (number: number, one: string, many = `${one}s`) => `${number.toLocaleString("en")} ${number === 1 ? one : many}`;
 

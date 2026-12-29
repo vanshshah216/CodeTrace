@@ -88,6 +88,7 @@ Checked on 29 December 2026, after Milestones 4 to 6. Now strangers can reach Co
 | 3 | A failed logout looked like a real one | On a shared computer, the next person would still be logged in | The page says so |
 | 4 | The website could reach the API directly in its network | One more way, if the website is taken over | Separate networks |
 | 5 | A null character in a name or path | "Error 500". Nothing leaked, but the log would fill up | Refused at one place for all addresses |
+| 6 | The website got the login cookie with every page, although it never needs it | If the website is taken over, logins could be collected | Caddy removes the cookie. This is only tested when the containers run |
 
 ### If something was stolen
 

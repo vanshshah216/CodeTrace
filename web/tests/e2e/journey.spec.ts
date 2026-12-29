@@ -150,6 +150,10 @@ test("without an AI, compare the answer yourself", async () => {
   await page.goto(`/projects/${project}`);
   await page.getByRole("button", { name: "Introduce my project" }).click();
   await page.waitForURL("**/practice/*");
+  await page.getByRole("textbox").focus();
+  await page.keyboard.insertText("long ".repeat(640)); // 3,200 characters, and 3,000 are possible
+  await expect(page.getByText("This is as long as an answer can be.")).toBeVisible();
+  expect((await page.getByRole("textbox").inputValue()).length).toBe(3000);
   await page.getByRole("textbox").fill("It is a shop. I built the server with Express, and React shows the products.");
   await page.getByRole("button", { name: "Send my answer" }).click();
   await expect(page.getByRole("heading", { name: "Compare your answer" })).toBeVisible();

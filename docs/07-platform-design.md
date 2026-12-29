@@ -20,7 +20,7 @@ flowchart LR
 | Part | Does | Can't |
 |---|---|---|
 | `caddy` | HTTPS, size limits, and the real address of the caller. The browser knows only this one address | Reach the database |
-| `web` | Delivers the pages | Reach the API, the database or the internet |
+| `web` | Delivers the pages | Reach the API, the database or the internet, or see a login |
 | `api` | Accounts, rights, limits, quizzes, progress | Reach the internet, read an AI key, open a ZIP |
 | `online worker` | Downloads from GitHub, asks the AI | Open a ZIP or read a project's files from it |
 | `offline worker` | Unpacks and analyzes projects of strangers | Reach the internet, or read accounts, keys and answers |

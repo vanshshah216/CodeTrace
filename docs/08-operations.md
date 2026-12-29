@@ -106,7 +106,7 @@ Each container is restarted when it crashes, and `docker compose ps` shows which
 
 ## Logs
 
-Each line of the API and the workers is one JSON object with time, level and text. An error that a user sees has a number, and the same number is in the log. Logs never contain code, answers, passwords or keys. Docker keeps up to 50 MB for each container.
+Each line of the API and the workers is one JSON object with time, level and text. Each reply has a number in its header `X-Request-Id` (the browser shows it in its developer tools), and the same number is in the log. Logs never contain code, answers, passwords or keys. Docker keeps up to 50 MB for each container.
 
 ## When something is wrong
 

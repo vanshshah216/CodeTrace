@@ -1,0 +1,10 @@
+<svg viewBox="0 0 680 250" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, sans-serif" font-size="11" fill="#1b2230">
+<defs><marker id="s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6b85"/></marker></defs>
+<g fill="#e8f0fb" stroke="#2f6fc4"><rect x="8" y="98" width="120" height="54" rx="5"/><rect x="172" y="98" width="140" height="54" rx="5"/></g>
+<rect x="356" y="78" width="130" height="94" rx="5" fill="#eef1f6" stroke="#5b6b85"/>
+<rect x="530" y="24" width="142" height="62" rx="5" fill="#fff8e3" stroke="#b58a1b"/>
+<rect x="530" y="164" width="142" height="62" rx="5" fill="#eaf6ee" stroke="#3a8f5c"/>
+<g font-weight="600"><text x="20" y="120">Website</text><text x="184" y="120">API</text><text x="368" y="102">PostgreSQL</text><text x="542" y="46">Online worker</text><text x="542" y="186">Offline worker</text></g>
+<g font-size="10"><text x="20" y="138">asks every second</text><text x="184" y="138">accounts, rights, limits</text><text x="368" y="120">projects, answers</text><text x="368" y="136">and the job queue</text><text x="368" y="156" fill="#55627a">a job is a row</text><text x="542" y="62">GitHub and the AI</text><text x="542" y="76">opens no ZIP</text><text x="542" y="202">opens strangers' ZIPs</text><text x="542" y="216">no internet, few rights</text></g>
+<g stroke="#5b6b85" fill="none" marker-end="url(#s)" marker-start="url(#s)"><path d="M130 125H170"/><path d="M314 125H354"/><path d="M488 104H508V55H528"/><path d="M488 146H508V195H528"/></g>
+</svg>

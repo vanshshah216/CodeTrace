@@ -152,11 +152,11 @@ This is the part that counts real bytes:
 
 ### GitHub links
 
-`download_github` ([[ingest.py:download_github]]) never uses the user's text as an address. It checks the link against a strict pattern, takes out the owner and the project name, and builds a new address from those two. A trick such as `https://github.com.evil.com/a/b` doesn't fit the pattern, so it is refused.
+`github_archive` ([[ingest.py:github_archive]]) never uses the user's text as an address. It checks the link against a strict pattern, takes out the owner and the project name, and builds a new address from those two. A trick such as `https://github.com.evil.com/a/b` doesn't fit the pattern, so it is refused.
 
 GitHub offers every project as a ZIP. So a link becomes a ZIP file, and all the checks above protect it too. The download counts bytes and time while it runs:
 
-::: code ingest.py | download_github | with opener.open | out.write
+::: code ingest.py | fetch_github | with opener.open | out.write
 
 GitHub passes the request on to a second address. `_GitHubOnly` ([[ingest.py:_GitHubOnly]]) follows it only if it still belongs to GitHub. Otherwise a stranger could try to make a server open a private address inside its own network.
 

@@ -58,10 +58,10 @@ flowchart LR
 |---|---|---|
 | **M1. Analyzer** (built, [results](03-analyzer-accuracy.md)) | Repo in, verified graph and flows out | Accuracy measured on real projects against independent references |
 | **M2. Computed questions** (built, [results](04-question-accuracy.md)) | Questions and keys from the graph, plus break-it drills. No AI | Keys hand-checked on 3 projects with no wrong key |
-| M3. AI gateway and grading ([design, stages 1 to 3 of 4 built](06-milestone-3-design.md)) | Cited explanations, follow-ups, yes/no grading, disputes | Grading measured against human marks |
-| M4. API, database, worker | Projects, sessions and progress stored | Failed jobs recover; users can't see each other's data |
-| M5. Web app | Import, project map, quiz, interview, coverage, planner | 5 real students complete a session |
-| M6. Hardening and launch | Security, load tests, monitoring, deployment | Load test and security review pass |
+| **M3. AI gateway and grading** (built, [design](06-milestone-3-design.md)) | Cited explanations, follow-ups, yes/no grading, disputes | **Open:** grading measured against human marks |
+| **M4. API, database, worker** (built, [design](07-platform-design.md)) | Projects, sessions and progress stored | Failed jobs recover; users can't see each other's data |
+| **M5. Web app** (built) | Import, project map, quiz, interview, coverage, planner | **Open:** 5 real students complete a session |
+| **M6. Hardening and launch** (built, [operations](08-operations.md)) | Security, load tests, monitoring, deployment | Load test and security check pass. **Open:** all containers run together |
 
 Every milestone ends with a [security check](05-security.md) and a PDF guide.
 
