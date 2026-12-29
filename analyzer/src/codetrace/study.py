@@ -177,7 +177,11 @@ class Study:
         if not self.base.routes:
             return
         for call in self.base.calls:
-            if call.url.startswith("/") and call.note == NO_ROUTE and not self.base.goes_elsewhere(call):
+            path = call.url.split("?")[0]
+            # Only an address that is written out. With an unknown beginning, it can belong to any server.
+            line = self.space.lines(call.path)[call.line - 1]
+            written = any(quote + path.split("{")[0] in line for quote in "\"'`") and re.match(r"/[^/.]+[^.]*$", path)
+            if written and call.note == NO_ROUTE and not self.base.goes_elsewhere(call):
                 yield Finding("unanswered", f"`{call.method} {call.url}` is sent, but no route of this project was found for it.",
                               "Is it left over, answered by another service, or a mistake?", [self.base.at(call.path, call.line)])
 

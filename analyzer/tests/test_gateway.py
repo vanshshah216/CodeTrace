@@ -1,3 +1,4 @@
+import dataclasses
 import json
 import os
 import subprocess
@@ -370,3 +371,12 @@ def test_the_command(tmp_path, monkeypatch, capsys):
     assert ai(["forget"]) == 0 and "1 saved replies and 0 disputes" in capsys.readouterr().out and file.exists()
     monkeypatch.setitem(keys._KEYS, "GROQ_API_KEY", "")
     assert ai(["test", "groq"]) == 2 and "GROQ_API_KEY" in capsys.readouterr().err
+
+
+def test_a_server_can_use_the_key_of_one_user_and_save_nothing(servers, tmp_path):
+    service = dataclasses.replace(servers[0].service(), own_key="key-of-this-user")
+    gate = Gateway(lambda *_: True, [service], None)
+    for _ in range(2):
+        assert not gate.ask("Compare.", "the code", FORM).saved
+    assert [headers["Authorization"] for headers, _ in servers[0].got] == ["Bearer key-of-this-user"] * 2
+    assert "key-of-this-user" not in repr(service)

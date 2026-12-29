@@ -46,14 +46,19 @@ class Service:
     data_use: str  # what the service does with the text, shown before anything is sent
     key_name: str = ""  # the environment variable with the key. Empty: runs on this computer
     options: dict = field(default_factory=dict)
+    own_key: str = field(default="", repr=False)  # on a server, where each user has another key
 
     @property
     def local(self) -> bool:
         return not self.key_name
 
     @property
+    def key(self) -> str:
+        return self.own_key or key(self.key_name)
+
+    @property
     def ready(self) -> bool:
-        return self.local or bool(key(self.key_name))
+        return self.local or bool(self.key)
 
 
 SERVICES = {
@@ -92,11 +97,11 @@ class Gateway:
 
     def __init__(
         self, allow: Callable[[Service, str, int], bool], services: list[Service] | None = None,
-        folder: Path = FOLDER, requests: int = 100, tell: Callable[[str], None] = print,
+        folder: Path | None = FOLDER, requests: int = 100, tell: Callable[[str], None] = print,
     ):
         """`allow` is asked once per service, with the exact text and the number of secrets removed from it.
 
-        `tell` gets a message when the user has to wait.
+        `tell` gets a message when the user has to wait. Without a `folder`, no reply is saved.
         """
         # The local model is weaker, so it is never used without being chosen.
         self.services = services if services is not None else [s for s in SERVICES.values() if s.ready and not s.local]
@@ -180,6 +185,8 @@ class Gateway:
         return self.folder / f"{service.name}-{hashlib.sha256(service.url.encode() + body).hexdigest()}.json"
 
     def _load(self, service: Service, body: bytes, schema: dict) -> dict | None:
+        if self.folder is None:
+            return None
         file = self._file(service, body)
         try:
             if time.time() - file.stat().st_mtime < KEEP_DAYS * 86_400:
@@ -190,6 +197,8 @@ class Gateway:
 
     def _save(self, service: Service, body: bytes, data: dict) -> None:
         """Only the reply is saved, not the text that was sent."""
+        if self.folder is None:
+            return
         try:
             self.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
             forget(self.folder, KEEP_DAYS)
@@ -230,7 +239,7 @@ def _post(service: Service, body: bytes) -> tuple[int, float, bytes]:
     if service.local:
         handlers.append(urllib.request.ProxyHandler({}))  # a proxy would carry the text off this computer
     else:
-        headers["Authorization"] = f"Bearer {key(service.key_name)}"
+        headers["Authorization"] = f"Bearer {service.key}"
     deadline, reply = time.monotonic() + SECONDS, b""
     try:
         request = urllib.request.Request(service.url, body, headers)
