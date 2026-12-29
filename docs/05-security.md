@@ -76,7 +76,11 @@ Checked on 29 December 2026, after Milestones 4 to 6. Now strangers can reach Co
 | The three logins to the database are used directly, as if a part had been taken over | Each one only reaches its own work |
 | 41 protections are removed one at a time, to see whether the tests notice | All 41 are noticed |
 | Two end-to-end tests with the finished website, which also try five links to foreign pages after the login | Nobody leaves the website. No script of others can run |
-| The database and backup containers run locked: no rights, no disk to write to, no internet | They work. The other containers are checked by `sh deploy/check.sh`, see below |
+| All containers run together, locked. `sh deploy/check.sh` tries 34 things from the inside that must or must not work | All as intended |
+| The door gets faked addresses, a login cookie on the way to the website, odd spellings of `/api`, and requests that are too large | The faked address is replaced, the cookie stays outside, and what is too large is refused |
+| Twelve wrong passwords, each with a different made-up address | Refused from the eleventh on |
+| Secrets are replaced with `deploy/new-secrets.sh` | New passwords and keys, old logins and AI keys are gone, projects stay |
+| Public mode with HTTPS, with a certificate for this computer only | All end-to-end tests pass, and the login cookie is only sent over HTTPS |
 | Known flaws in the 38 Python and all JavaScript libraries | None found |
 
 ### What was found and fixed
@@ -88,7 +92,9 @@ Checked on 29 December 2026, after Milestones 4 to 6. Now strangers can reach Co
 | 3 | A failed logout looked like a real one | On a shared computer, the next person would still be logged in | The page says so |
 | 4 | The website could reach the API directly in its network | One more way, if the website is taken over | Separate networks |
 | 5 | A null character in a name or path | "Error 500". Nothing leaked, but the log would fill up | Refused at one place for all addresses |
-| 6 | The website got the login cookie with every page, although it never needs it | If the website is taken over, logins could be collected | Caddy removes the cookie. This is only tested when the containers run |
+| 6 | The website got the login cookie with every page, although it never needs it | If the website is taken over, logins could be collected | Caddy removes the cookie |
+| 7 | In public mode, all visitors with IPv6 would seem to have one address, because Docker translates it | They would share the limits, so one of them could block the login for all | The public network has IPv6. This can only be tested on a real server |
+| 8 | `check.sh` said "ok" when a check could not run at all | A gap would stay hidden | Only the expected answer counts, and three connections must be open |
 
 ### If something was stolen
 

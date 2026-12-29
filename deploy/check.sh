@@ -1,35 +1,58 @@
 #!/bin/sh
 # Checks the running containers from the inside: sh deploy/check.sh
-# Each line says what must not be possible. The script ends with 1 if something is.
+# Each line says what has to be true. Only the expected answer counts, so a check that can't run is WRONG too.
+# The script ends with 1 if something is.
+export MSYS_NO_PATHCONV=1 # Git Bash on Windows would change /backup.sh into a path of its own
 bad=0
-ok() { echo "ok      $1"; }
-no() { echo "WRONG   $1"; bad=1; }
-
-closed() { # name, container, host, port
-  if docker compose exec -T "$2" python -c "import socket; socket.create_connection(('$3', $4), 3)" 2> /dev/null; then no "$1"; else ok "$1"; fi
+expect() { # what, expected answer, answer
+  if [ "$3" = "$2" ]; then echo "ok      $1"; else echo "WRONG   $1: ${3:-no answer}"; bad=1; fi
 }
-closed "the offline worker has no internet" offline 1.1.1.1 443
-closed "the offline worker can't reach the API" offline api 8000
-closed "the offline worker can't reach the website" offline web 3000
-closed "the API has no internet" api 1.1.1.1 443
-closed "the online worker can't reach the API" online api 8000
-closed "the API can't reach the website" api web 3000
-if docker compose exec -T web node -e "require('net').connect(8000, 'api').on('connect', () => process.exit(0)).on('error', () => process.exit(1))" 2> /dev/null
-then no "the website can't reach the API"; else ok "the website can't reach the API"; fi
+inside() { # container, command
+  name=$1; shift
+  docker compose exec -T "$name" "$@" 2> /dev/null | tr -d '\r'
+}
+reach() { # container, host, port
+  inside "$1" python -c "
+import socket
+try: socket.create_connection(('$2', $3), 3); print('open')
+except OSError: print('closed')"
+}
+
+# These connections are needed. They also show that the checks below would notice an open one
+expect "the API reaches the database" open "$(reach api db 5432)"
+expect "the offline worker reaches the database" open "$(reach offline db 5432)"
+expect "the online worker reaches GitHub" open "$(reach online github.com 443)"
+
+expect "the offline worker has no internet" closed "$(reach offline 1.1.1.1 443)"
+expect "the offline worker can't reach the API" closed "$(reach offline api 8000)"
+expect "the offline worker can't reach the website" closed "$(reach offline web 3000)"
+expect "the API has no internet" closed "$(reach api 1.1.1.1 443)"
+expect "the API can't reach the website" closed "$(reach api web 3000)"
+expect "the online worker can't reach the API" closed "$(reach online api 8000)"
+for place in "api 8000" "db 5432" "1.1.1.1 443"; do
+  set -- $place
+  expect "the website can't reach $1" closed "$(inside web node -e "
+    const s = require('net').connect({ port: $2, host: '$1', timeout: 3000 });
+    const say = (text) => { console.log(text); process.exit(); };
+    s.on('connect', () => say('open')).on('error', () => say('closed')).on('timeout', () => say('closed'));")"
+done
 
 for name in caddy web api online offline db backup; do
-  if docker compose exec -T "$name" sh -c 'touch /etc/x /usr/x' 2> /dev/null; then no "$name can write to its disk"; else ok "$name can't write to its disk"; fi
+  expect "$name can only write to /tmp" "/tmp" \
+    "$(inside "$name" sh -c 'for place in /tmp /etc /usr /; do touch $place/x 2> /dev/null && rm $place/x && echo $place; done')"
 done
 for name in web api online offline db backup; do
-  if [ "$(docker compose exec -T "$name" id -u | tr -d '\r')" = 0 ]; then no "$name runs as root"; else ok "$name doesn't run as root"; fi
+  case "$(inside "$name" id -u)" in
+    [1-9]*) echo "ok      $name doesn't run as root" ;;
+    *) echo "WRONG   $name runs as root, or gives no answer"; bad=1 ;;
+  esac
+  expect "$name has no special rights" 0000000000000000 "$(inside "$name" sh -c 'while read -r key value; do [ "$key" = CapEff: ] && echo $value; done < /proc/self/status')"
 done
-for name in api online offline; do
-  if [ -z "$(docker compose exec -T "$name" sh -c 'grep CapEff /proc/self/status | grep -v 0000000000000000')" ]; then ok "$name has no special rights"; else no "$name has special rights"; fi
-done
-files=$(docker compose exec -T offline sh -c 'ls /secrets' | tr -d '\r' | tr '\n' ' ')
-[ "$files" = "database_url " ] && ok "the offline worker only has its own login" || no "the offline worker sees: $files"
-docker compose exec -T api sh -c 'ls /secrets' | grep -q private && no "the API can open AI keys" || ok "the API can't open AI keys"
+expect "caddy may only open the ports 80 and 443" 0000000000000400 "$(inside caddy sh -c "sed -n 's/^CapEff:[^0-9a-f]*//p' /proc/self/status")"
 
-docker compose exec -T backup sh /backup.sh now && ok "a backup can be made" || no "the backup fails"
+expect "the offline worker only has its own login" "database_url" "$(inside offline ls /secrets)"
+expect "the API has no key that opens AI keys" "database_url seal_public" "$(inside api ls /secrets | tr '\n' ' ' | sed 's/ $//')"
+
+if inside backup sh /backup.sh now; then echo "ok      a backup can be made"; else echo "WRONG   the backup fails"; bad=1; fi
 docker compose exec -T api python -m codetrace_server status || bad=1
 exit $bad

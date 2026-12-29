@@ -61,7 +61,7 @@ flowchart LR
 | **M3. AI gateway and grading** (built, [design](06-milestone-3-design.md)) | Cited explanations, follow-ups, yes/no grading, disputes | **Open:** grading measured against human marks |
 | **M4. API, database, worker** (built, [design](07-platform-design.md)) | Projects, sessions and progress stored | Failed jobs recover; users can't see each other's data |
 | **M5. Web app** (built) | Import, project map, quiz, interview, coverage, planner | **Open:** 5 real students complete a session |
-| **M6. Hardening and launch** (built, [operations](08-operations.md)) | Security, load tests, monitoring, deployment | Load test and security check pass. **Open:** all containers run together |
+| **M6. Hardening and launch** (built, [operations](08-operations.md)) | Security, load tests, monitoring, deployment | Load test and security check pass, all containers run together. **Open:** a real server on the internet |
 
 Every milestone ends with a [security check](05-security.md) and a PDF guide.
 

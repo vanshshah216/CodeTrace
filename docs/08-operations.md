@@ -18,7 +18,7 @@ Open http://localhost:4180. The first start takes some minutes, because the imag
 | Start again | `docker compose start` |
 | Is everything all right? | `docker compose exec api python -m codetrace_server status` |
 | Read the logs | `docker compose logs --tail 100 api online offline` |
-| Check the protection between the containers | `sh deploy/check.sh` |
+| Check the protection between the containers | `sh deploy/check.sh` (on Windows in Git Bash) |
 
 `docker compose down` removes the containers and keeps the data. **With `-v` it also deletes the accounts, the projects, the keys and the backups.**
 
@@ -54,6 +54,7 @@ You need a server with Docker (2 processors and 8 GB of memory are enough to beg
 3. Run `docker compose up -d --build --wait`.
 4. Open the domain and create your account. Caddy gets the HTTPS certificate itself.
 5. Run `sh deploy/check.sh`.
+6. Try to log in with a wrong password 11 times from your phone, without WLAN. The last try has to say that it was too often. On your computer, the login must still work. If it doesn't, the server doesn't see the real addresses of the visitors.
 
 Before strangers use it, there are three things that no code can do for you:
 

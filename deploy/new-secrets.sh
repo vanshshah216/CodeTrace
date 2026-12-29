@@ -2,6 +2,7 @@
 # After a theft: new passwords and keys for all parts, everybody is logged out, and saved AI keys are deleted because nobody could open
 # them any more. Projects and answers stay.   sh deploy/new-secrets.sh
 set -eu
+export MSYS_NO_PATHCONV=1 # Git Bash on Windows would change /backup.sh into a path of its own
 docker compose exec -T backup sh /backup.sh now
 docker compose down
 docker volume rm "$(docker compose config --format json | sed -n 's/^  "name": "\(.*\)",$/\1/p')_secrets"

@@ -5,7 +5,7 @@
 <div class="box" markdown="1">
 **In short.** Seven containers run all the time, and two more only once at the start. Each one gets only what it needs: its own secrets, its own networks, no rights in the operating system, and a disk it can't write to. All passwords are made by the program on the first start. Nobody chooses or sees them.
 
-**What is not finished.** The database and backup containers have been run and tested. The others have not been built yet, because their base images (about 150 MB) still need your permission. Section 10 says exactly what is proven.
+**What is proven.** All containers were built, started and tested together on this computer, also with HTTPS. What is missing is a real server on the internet. Section 10 has the details.
 </div>
 
 **How to use this guide.** Read sections 1 to 3 first. `docs/08-operations.md` is the short version with all commands. Section 11 has questions an interviewer may ask you.
@@ -126,6 +126,10 @@ It says how many jobs are waiting, how long people waited, how many jobs failed,
 
 **Why no Prometheus, Grafana or Sentry?** They need more memory than CodeTrace itself, and someone has to watch them. For one server, `status` and the logs answer the same questions. Many servers would change that.
 
+**Is the protection really there?** `root/deploy/check.sh` asks the running containers themselves: it tries to reach the internet from `offline`, to write to each disk, and to read secrets of others.
+
+Its first version had a mistake that is easy to make. It said “ok” when a connection failed, for whatever reason. So a container that didn't run at all looked perfectly safe. Now only the expected answer counts, and three connections *must* work. They prove that the script would notice an open one.
+
 ## 8. The automatic checks
 
 **File:** `root/.github/workflows/checks.yml`.
@@ -145,6 +149,9 @@ It runs only on GitHub, and nothing was uploaded there. So the file itself was o
 | The logins of the three parts are used directly in the database | Each one reaches only its own work |
 | Five links that should lead to a foreign page after the login | Nobody leaves the website |
 | 41 protections are removed one at a time | The tests notice each one |
+| 34 checks from inside the running containers | All as intended |
+| Twelve wrong passwords, each with another made-up address | Refused from the eleventh on |
+| A worker is killed in the middle of an import | The import is finished by the next one |
 | Known flaws in all libraries | None |
 
 The fifth line is the most important one. A test that passes proves little, because it might not look at the right place. So `checks/weaken.py` takes a protection out of a copy, such as “only the owner sees the project”, and runs the tests. If they still pass, the *test* has a gap. This idea is called *mutation testing*.
@@ -159,20 +166,23 @@ The fifth line is the most important one. A test that passes proves little, beca
 | 4 | The website could reach the API directly | One more way for someone who controls the website |
 | 5 | A null character in a name or path gave “error 500” | Nothing leaked, but the log could be filled |
 | 6 | The website got the login cookie with every page, although it never needs it | Whoever takes over the website could collect logins |
+| 7 | On a public server, all visitors with IPv6 would seem to have one address | One of them could block the login for all |
+| 8 | `check.sh` said “ok” when a check couldn't run | A gap would stay hidden |
 
 Number 6 was found while writing this guide: the sentence “the website never sees a login” had to be checked, and it was wrong.
 
-## 10. What is proven, and what is not
+## 10. What is proven, and what is not {: .new }
 
 | Part | State |
 |---|---|
-| Database and backup containers, locked as described | Run and tested |
-| The server, installed exactly like in its image | Tested without Docker |
-| All combinations of the compose files | Checked for their form |
-| `web`, `api`, `online`, `offline` and `caddy` as containers | **Not built yet** |
-| `check.sh` and `new-secrets.sh` | **Not run yet**, they need those containers |
-| The checks on GitHub | **Not run yet** |
-| HTTPS with a real domain | **Not tried** |
+| All containers together, first start in 29 seconds | Tested |
+| The 19 steps in the browser: small example, real shop project, and with HTTPS | All pass |
+| A project of 45 MB through the door | Ready after 7 seconds |
+| Backup, restore, complete stop and start | Everything is still there |
+| New secrets after a theft | 42 seconds, no project lost |
+| HTTPS with a real domain, and visitors with IPv6 | **Not tried.** It needs a server on the internet |
+| The checks on GitHub | **Not run yet.** It needs your own account |
+| A download from the real GitHub | **Not tried yet** |
 
 And one thing no program can change: Claude wrote the code and also attacked it. Before strangers use the platform, a person who does security work should look at it.
 
@@ -200,9 +210,9 @@ Honestly: there is a short one, of some seconds, while the containers restart. J
 
 ### What would you do next?
 
-Build and check the remaining containers, put the backups on a second computer, and have a person test the security.
+Put it on a real server, keep the backups on a second computer, and have a person test the security.
 
-## 12. The remaining code {: #reference .new }
+## 12. The remaining code {: #reference }
 
 The backup, the check and the new secrets, complete:
 

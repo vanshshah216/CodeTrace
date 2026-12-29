@@ -10,3 +10,6 @@ services:
       - "443:443/udp"
   api:
     environment: {ORIGIN: "https://${DOMAIN}"}
+networks:
+  # Without it, all visitors with IPv6 would seem to have the same address, and share the limits for logins
+  public: {enable_ipv6: true}

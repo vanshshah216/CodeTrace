@@ -12,6 +12,7 @@ export default defineConfig({
   use: {
     actionTimeout: 10_000,
     baseURL: process.env.BASE_URL ?? "http://localhost:4180",
+    ignoreHTTPSErrors: process.env.BASE_URL?.startsWith("https://localhost"), // Caddy made this certificate itself
     // The Edge that Windows brings along. In CI, the Chromium that Playwright installs.
     channel: process.env.CI ? undefined : "msedge",
     viewport: { width: 1280, height: 860 },
