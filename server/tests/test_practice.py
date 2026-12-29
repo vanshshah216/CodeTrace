@@ -276,3 +276,27 @@ def test_resume_check_does_not_confuse_names():
     overview = {"technologies": [{"name": "React", "files": 1, "evidence": [{"path": "a", "line": 1}]}], "summary": {"languages": {"javascript": 3}}}
     names = {n["name"]: n["kind"] for n in check_line("Wrote JavaScript and React code, reactive and expressive, in Java", overview)["notes"]}
     assert names == {"React": "found", "JavaScript": "found", "Java": "missing"}
+
+
+def test_an_interview_begins_with_the_introduction(ada, shop):
+    for _ in range(4):
+        answers = read(ada, start(ada, shop, "interview", 5))
+        assert [a["kind"] for a in answers].count("pitch") == 1 and answers[0]["kind"] == "pitch" and len(answers) == 5
+        levels = [a["level"] for a in answers[1:]]
+        assert levels == sorted(levels) and len({a["skill"] for a in answers}) >= 4
+    assert [a["kind"] for a in read(ada, start(ada, shop, "interview", 1))] == ["pitch"]
+
+
+def test_an_answer_belongs_to_the_day_of_the_user(ada, shop, roles):
+    practice = start(ada, shop)
+    answer = read(ada, practice)[0]
+    ada("POST", f"/answers/{answer['id']}", 200, json={"choice": solution(roles, answer)["answer"]})
+    with roles["owner"]() as db:
+        db.get(Answer, answer["id"]).answered = datetime(2026, 12, 29, 20, 0, tzinfo=UTC)
+        db.commit()
+
+    def days(ahead):
+        return [one["day"] for one in ada("GET", f"/projects/{shop}/progress?ahead={ahead}", 200)["days"]]
+
+    assert days(0) == days(-300) == ["2026-12-29"] and days(330) == ["2026-12-30"]  # half past one at night in India
+    ada("GET", f"/projects/{shop}/progress?ahead=9000", 422)

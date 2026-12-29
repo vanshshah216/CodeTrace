@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { area, count, day, list, pieces, split, summarize, task, today } from "../../src/lib/text.ts";
+import type { Overview, Route } from "../../src/lib/types.ts";
+
+test("names are taken apart", () => {
+  assert.deepEqual(split("backend/orders.js::Orders.create"), { path: "backend/orders.js", name: "Orders.create", file: "orders.js" });
+  assert.deepEqual(split("index.js"), { path: "index.js", name: "", file: "index.js" });
+});
+
+test("numbers and lists read like sentences", () => {
+  assert.equal(count(1, "file"), "1 file");
+  assert.equal(count(1200, "query", "queries"), "1,200 queries");
+  assert.equal(list([]), "");
+  assert.equal(list(["A"]), "A");
+  assert.equal(list(["A", "B", "C"]), "A, B and C");
+  assert.equal(list(["A", "B", "C", "D", "E", "F"]), "A, B, C and 3 more");
+});
+
+test("a day is counted from the user's own midnight", () => {
+  const late = new Date(2026, 11, 31, 23, 50);
+  assert.equal(today(late), "2026-12-31");
+  assert.equal(day("2026-12-31", late), "Today");
+  assert.equal(day("2027-01-01", late), "Tomorrow");
+  assert.equal(day("2027-01-04", late), "Mon, Jan 4");
+  assert.equal(today(new Date(2026, 0, 5, 0, 10)), "2026-01-05");
+});
+
+test("a day stays right when the clocks change", () => {
+  for (let month = 0; month < 12; month++) {
+    for (let date = 1; date <= 28; date++) {
+      assert.equal(day(today(new Date(2026, month, date + 1)), new Date(2026, month, date, 0, 1)), "Tomorrow");
+    }
+  }
+});
+
+test("routes are grouped by what they are about", () => {
+  const of = (pattern: string) => area({ pattern } as Route);
+  assert.equal(of("/api/v1/orders/:id"), "orders");
+  assert.equal(of("/:id"), "/");
+  assert.equal(of("/users/<int:id>"), "users");
+  assert.equal(of("/{proxy+}"), "/");
+});
+
+test("code in a text is recognized", () => {
+  assert.deepEqual(pieces("`protect` runs before `create`."), [
+    { code: true, text: "protect" },
+    { code: false, text: " runs before " },
+    { code: true, text: "create" },
+    { code: false, text: "." },
+  ]);
+  assert.deepEqual(pieces(""), []);
+});
+
+test("the summary only says what was counted", () => {
+  const overview = {
+    summary: { files: 1, functions: 2, languages: { python: 1 }, frameworks: [] },
+    routes: [],
+    models: [],
+  } as unknown as Overview;
+  assert.equal(summarize(overview), "This project is written in Python: 1 file with 2 functions.");
+  const route = { guards: ["auth.js::protect"] } as unknown as Route;
+  const shop = {
+    summary: { files: 3, functions: 9, languages: { javascript: 3, tsx: 1, typescript: 1 }, frameworks: ["express"] },
+    routes: [route, { guards: [] }],
+    models: [{ name: "Order" }],
+  };
+  assert.equal(
+    summarize(shop as unknown as Overview),
+    "This project is written in JavaScript and TypeScript: 3 files with 9 functions. Its server answers 2 requests in Express, and checks run before 1 of them. It keeps its data in Order.",
+  );
+});
+
+test("every task of the plan has a text, and all but reading can be started", () => {
+  for (const kind of ["read", "introduction", "weak", "quiz", "open", "interview"] as const) {
+    const { text, mode } = task({ kind, count: 3 } as never);
+    assert.ok(text);
+    assert.equal(mode === undefined, kind === "read");
+  }
+});

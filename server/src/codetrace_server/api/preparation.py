@@ -49,7 +49,8 @@ class Claims(BaseModel):
 
 
 @router.get("/progress")
-def show_progress(project: Ready, db: Db) -> dict:
+def show_progress(project: Ready, db: Db, ahead: Annotated[int, Query(ge=-840, le=840)] = 0) -> dict:
+    """`ahead`: how many minutes the clock of the user is ahead of UTC. An answer belongs to the day that the user had."""
     known, now = history(db, project), datetime.now(UTC)
     skills, files, routes = defaultdict(list), defaultdict(list), defaultdict(list)
     questions = db.execute(select(Question.id, Question.skill, Question.about).where(Question.project_id == project.id)).all()
@@ -61,9 +62,10 @@ def show_progress(project: Ready, db: Db) -> dict:
         for path in {item.split("::")[0] for item in about if "::" in item and not item.startswith("route::")}:
             files[path].append(str(number))
     total = progress.coverage({"all": [str(q.id) for q in questions]}, known, now)[0]
+    day = func.date(func.timezone("UTC", Answer.answered) + timedelta(minutes=ahead)).label("day")
     days = db.execute(
-        select(func.date(Answer.answered), func.count(), func.count().filter(Answer.right)).join(Practice)
-        .where(Practice.project_id == project.id, Answer.right.is_not(None)).group_by(func.date(Answer.answered)).order_by(func.date(Answer.answered))
+        select(day, func.count(), func.count().filter(Answer.right)).join(Practice)
+        .where(Practice.project_id == project.id, Answer.right.is_not(None)).group_by("day").order_by("day")
     )
     done = func.count().filter(Answer.state == "done")
     latest = db.execute(select(Practice, func.count(), done).join(Answer).where(Practice.project_id == project.id)

@@ -91,7 +91,10 @@ def start(wanted: Wanted, project: Ready, me: Me, db: Db) -> dict:
         groups[progress.wanted(known.get(str(question.id)), now)].append(question)
     if wanted.mode == "weak":
         groups = {0: groups[0], 1: [], 2: []}
-    chosen = choose(groups, wanted.count)
+    # "Tell me about this project" is how real interviews begin, however often it went well.
+    first = [q for group in groups.values() for q in group if q.kind == "pitch"][:1] if wanted.mode == "interview" else []
+    groups = {name: [q for q in group if q not in first] for name, group in groups.items()}
+    chosen = first + choose(groups, wanted.count - len(first))
     if not chosen:
         text = "Nothing is weak or due right now." if wanted.mode == "weak" else "No question fits. Nothing about this could be proven well enough."
         raise Problem(404, text)
@@ -104,12 +107,12 @@ def start(wanted: Wanted, project: Ready, me: Me, db: Db) -> dict:
 
 
 def choose(groups: dict[int, list[Question]], count: int) -> list[Question]:
-    """Up to half of the places go to weak and due questions, the rest first to new ones. An introduction always comes first."""
+    """Up to half of the places go to weak and due questions, the rest first to new ones. Easy ones come first."""
     seed = random.SystemRandom().randrange(1 << 30)
     chosen = pick(list(groups[0]), (count + 1) // 2 if groups[1] or groups[2] else count, seed)
     for group in (1, 2, 0):
         chosen += pick([q for q in groups[group] if q not in chosen], count - len(chosen), seed)
-    return sorted(chosen, key=lambda q: (q.kind != "pitch", q.level))
+    return sorted(chosen, key=lambda q: q.level)
 
 
 @router.get("/practices/{practice_id}")

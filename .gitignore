@@ -23,3 +23,5 @@ playwright-report/
 
 # Downloaded for the accuracy checks, not ours to publish
 analyzer/eval/data/
+test-results/
+playwright-report/

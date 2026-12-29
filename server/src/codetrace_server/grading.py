@@ -57,7 +57,7 @@ def result(marks: list[Mark], asked: list[dict]) -> dict:
     done = [marks[f["fact"]].fact for f in asked]
     if len(asked) < FOLLOW_UPS and (mark := next_point(marks, done)):
         number = next(n for n, m in enumerate(marks) if m is mark)
-        found |= {"follow_ups": [*asked, {"fact": number, "text": follow_up(mark, marks), "reply": None}], "state": "follow-up"}
+        found |= {"follow_ups": [*asked, {"fact": number, "text": follow_up(mark, marks, done), "reply": None}], "state": "follow-up"}
     return found
 
 

@@ -6,8 +6,9 @@ The analyzer, the questions and the grading exist. This document describes what 
 
 ```mermaid
 flowchart LR
-  B[Browser] --> W[web: Next.js]
-  W -- "/api/*" --> A[api: FastAPI]
+  B[Browser] --> C[caddy: the only door]
+  C --> W[web: Next.js]
+  C -- "/api/*" --> A[api: FastAPI]
   A --> D[(db: PostgreSQL)]
   D --> O[online worker]
   D --> F[offline worker]
@@ -18,7 +19,8 @@ flowchart LR
 
 | Part | Does | Can't |
 |---|---|---|
-| `web` | Draws the pages and passes `/api` on, so the browser knows only one address | Reach the database or the internet |
+| `caddy` | HTTPS, size limits, and the real address of the caller. The browser knows only this one address | Reach the database |
+| `web` | Delivers the pages | Reach the API, the database or the internet |
 | `api` | Accounts, rights, limits, quizzes, progress | Reach the internet, read an AI key, open a ZIP |
 | `online worker` | Downloads from GitHub, asks the AI | Open a ZIP or read a project's files from it |
 | `offline worker` | Unpacks and analyzes projects of strangers | Reach the internet, or read accounts, keys and answers |
@@ -38,7 +40,9 @@ Both workers are the same program with a different role. They are separate for o
 | 6 | AI keys are sealed with a public key (NaCl sealed box) | The API can store a key but never read it. Only the online worker can | Nothing |
 | 7 | Source text is stored after secrets were removed. The uploaded ZIP is deleted after the analysis | The user wants to see code next to a question. A password in it should never be kept | Nothing |
 | 8 | Deleting a project or an account deletes all rows that belong to it (`ON DELETE CASCADE`) | One rule in the database is safer than many in the code | Nothing |
-| 9 | Without an AI, the user marks their own answer against the proven facts | The product works for free and without sending anything | Nothing |
+| 9 | Caddy stands in front of the website and the API. Next.js could pass `/api` on itself, but it believes an address that the visitor made up | The limits for logins and new accounts count by address. With a made-up address for each try, they would be useless | Nothing |
+| 10 | The pages load their data in the browser, not on the web server | The web server never sees a login or a project, so there is less to protect | Pages that a search engine should find |
+| 11 | Without an AI, the user marks their own answer against the proven facts | The product works for free and without sending anything | Nothing |
 
 ## Data
 
@@ -91,7 +95,7 @@ Everything is JSON below `/api`. Errors have the form `{"error": "text for the u
 | `POST /answers/{id}/self`, `POST /answers/{id}/marks` | Continue without the AI, and mark each point yourself |
 | `POST /answers/{id}/disputes` | Object to a question, a fact or a mark. It no longer counts |
 | `POST, GET /questions/{id}/explanation` | Explain the code behind a question |
-| `GET /projects/{id}/progress` | Coverage, weak areas, what is due |
+| `GET /projects/{id}/progress?ahead=` | Coverage, weak areas, what is due. `ahead` is the time difference, so that an answer at night belongs to the right day |
 | `GET, PUT /projects/{id}/plan` | Days until the interview and what to do on each |
 | `GET, PUT /projects/{id}/decisions` | The decision log |
 | `POST /projects/{id}/claims` | Compare lines of a resume with the code. Nothing is stored |
@@ -105,7 +109,10 @@ Everything is JSON below `/api`. Errors have the form `{"error": "text for the u
 | Guessing passwords | argon2id, limits per account and per address, the same reply and time for unknown names |
 | Stolen database | Passwords, sessions and recovery codes are only hashes. AI keys need a private key that isn't in the database |
 | A foreign website acting for the user (CSRF) | `SameSite` cookie, and every change must come from our own origin |
-| Script in a project's file name or code (XSS) | React escapes all text, and a content security policy allows only our own scripts |
+| Script in a project's file name or code (XSS) | React escapes all text, code is coloured without HTML, and a content security policy allows only our own scripts |
+| A link that leads to a foreign page after the login | Only addresses inside the website are followed |
+| A made-up address to avoid the limits | Only Caddy tells the API who is calling, and it replaces what the visitor sent |
+| One container is taken over | Own networks, own secrets, own database rights, no disk to write to. See [operations](08-operations.md#what-runs) |
 | Hostile project | Limits on size, files, time and memory, a separate process, a container without internet, rights or a writable disk |
 | Hostile text to the AI | Only facts and lines are sent, marked as material. The program checks every reply |
 | Using the server as a proxy (SSRF) | Only `github.com` and `codeload.github.com` can be downloaded, only fixed AI addresses can be called |

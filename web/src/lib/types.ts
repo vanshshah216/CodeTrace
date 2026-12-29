@@ -1,0 +1,158 @@
+/** What the API returns. */
+
+export type Place = { path: string; line: number; text: string };
+export type State = "waiting" | "downloading" | "analyzing" | "ready" | "failed";
+
+export type Summary = {
+  files: number;
+  tests: number;
+  lines: number;
+  functions: number;
+  routes: number;
+  requests: number;
+  matched: number;
+  database: number;
+  languages: Record<string, number>;
+  frameworks: string[];
+};
+
+export type ProjectHead = {
+  id: string;
+  name: string;
+  source: "github" | "zip";
+  url: string;
+  state: State;
+  error: string;
+  ai_allowed: boolean;
+  created: string;
+  summary: Summary | null;
+};
+
+export type Technology = {
+  name: string;
+  purpose: string;
+  files: number;
+  evidence: Place[];
+  what: string;
+  why: string;
+  cost: string;
+  instead: string;
+  docs: string;
+};
+
+export type DataUse = { action: "read" | "write" | "delete" | "query"; target: string; path: string; line: number; by: string };
+export type Sender = { id: string; path: string; line: number; confidence: string; screens: string[] };
+export type Route = {
+  id: string;
+  method: string;
+  pattern: string;
+  path: string;
+  line: number;
+  framework: string;
+  confidence: string;
+  handler: string | null;
+  gaps: number;
+  senders: Sender[];
+  guards: string[];
+  steps: { id: string; depth: number; path: string; line: number }[];
+  data: DataUse[];
+};
+
+export type Model = { name: string; read: number; write: number; delete: number; query: number; functions: string[] };
+export type Finding = { kind: string; text: string; ask: string; evidence: Place[] };
+
+export type Overview = {
+  summary: Summary;
+  technologies: Technology[];
+  routes: Route[];
+  models: Model[];
+  findings: Finding[];
+  seconds: number;
+};
+
+export type Project = Omit<ProjectHead, "summary"> & { overview: Overview | null; questions: { quiz?: number; open?: number } };
+
+export type FileHead = { path: string; language: string; lines: number; test: boolean; symbols: number };
+export type CodeSymbol = {
+  id: string;
+  name: string;
+  kind: string;
+  line: number;
+  end: number;
+  uses: { id: string; kind: string; line: number }[];
+  used_by: { id: string; kind: string; line: number }[];
+  data: { action: string; target: string; line: number }[];
+};
+export type CodeFile = Omit<FileHead, "symbols"> & { text: string; symbols: CodeSymbol[] };
+
+export type Mode = "quiz" | "open" | "interview" | "design" | "technology" | "introduction" | "weak";
+export type Verdict = "stated" | "contradicted" | "missing" | "can't tell";
+export type Mark = { verdict: Verdict; quote: string; problem: string; hinted: boolean; disputed: boolean };
+export type Fact = { text: string; evidence: Place[] };
+
+export type Answer = {
+  id: string;
+  question_id: string;
+  form: "quiz" | "open";
+  kind: string;
+  skill: string;
+  level: number;
+  prompt: string;
+  state: "asked" | "grading" | "follow-up" | "self" | "done" | "failed";
+  given: { choice?: number[]; text?: string } | null;
+  right: boolean | null;
+  score: number | null;
+  marked_by: string;
+  error: string;
+  // Quiz
+  type?: "single" | "multi" | "order";
+  options?: string[];
+  code?: string;
+  answer?: number[];
+  text?: string;
+  evidence?: Place[];
+  disputed?: boolean;
+  // Written answers
+  follow_ups?: { text: string; reply: string | null }[];
+  facts?: Fact[];
+  marks?: Mark[] | null;
+  explainable?: boolean;
+};
+
+export type Practice = {
+  id: string;
+  mode: Mode;
+  created: string;
+  project: { id: string; name: string; ai_allowed: boolean };
+  answers: Answer[];
+};
+
+export type Explanation = {
+  waiting?: boolean;
+  error?: string;
+  sentences?: { text: string; lines: Place[] }[];
+  dropped?: number;
+  service?: string;
+};
+
+export type Covered = { name: string; total: number; defended: number; weak: number; new: number; due: number };
+export type Progress = {
+  total: Covered;
+  skills: Covered[];
+  files: Covered[];
+  routes: Covered[];
+  days: { day: string; answers: number; right: number }[];
+  practices: { id: string; mode: Mode; created: string; questions: number; done: number }[];
+};
+
+export type Task = { kind: "read" | "introduction" | "weak" | "quiz" | "open" | "interview"; count: number };
+export type Plan = {
+  interview: string | null;
+  minutes: number | null;
+  answered_today?: number;
+  days: { day: string; focus: "learn" | "deepen" | "rehearse" | "today"; tasks: Task[] }[];
+};
+
+export type Decision = { topic: string; reason: string; option: string; drawback: string; updated?: string };
+export type Claim = { line: string; notes: { name: string; kind: "found" | "missing" | "unknown" | "number"; text: string }[] };
+export type Me = { name: string; ai: string | null; ollama: boolean };

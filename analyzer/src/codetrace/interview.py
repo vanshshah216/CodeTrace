@@ -100,8 +100,8 @@ class Interview:
         self.marks += marks
         done: list = []
         while len(done) < FOLLOW_UPS and (mark := next_point(marks, done)):
+            asked = follow_up(mark, marks, done)
             done.append(mark.fact)
-            asked = follow_up(mark, marks)
             self.say(f"\n  Follow-up {len(done)}: " + asked.replace("\n", "\n  "))
             again = self.judge(question, self.read(), [mark.fact], asked)
             if not again:

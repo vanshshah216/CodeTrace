@@ -289,6 +289,21 @@ def test_a_hint_says_that_there_is_more():
     assert "What does this code change" in follow_up(Mark(STOCK), [Mark(ORDER)])
 
 
+def test_an_interviewer_does_not_ask_the_same_twice():
+    guard = Mark(GUARD)
+    assert next_point([Mark(ORDER), Mark(STOCK), guard], [ORDER]) is guard  # another topic first
+    stock = Mark(STOCK)
+    assert next_point([Mark(ORDER), stock], [ORDER]) is stock
+    assert "What else does this code change" in follow_up(stock, [Mark(ORDER), stock], [ORDER])
+    for question in build(ORDERS).values():
+        marks, done, texts = [Mark(fact) for fact in expected(question)], [], []
+        for _ in range(2):
+            if mark := next_point(marks, done):
+                texts.append(follow_up(mark, marks, done))
+                done.append(mark.fact)
+        assert len(set(texts)) == len(texts), texts
+
+
 def test_a_harder_question_is_about_the_same_code():
     pool = list(build(ORDERS).values())
     found = harder(QUESTION, pool)

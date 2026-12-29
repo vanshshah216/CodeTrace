@@ -1,6 +1,6 @@
 """How fast does the API answer, with many people at the same time?
 
-    python checks/load.py http://127.0.0.1:8100 http://localhost:3300 project.zip [people] [seconds]
+    python checks/load.py http://127.0.0.1:8100 http://localhost:4180 project.zip [people] [seconds]
 
 Creates accounts, imports a project for the first one, and lets everybody read and practise. Deletes the accounts at the end.
 Use it only on an installation of your own.

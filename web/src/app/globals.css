@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+/* The marker: every statement in CodeTrace points at the line that proves it. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f4f6f8, #0f1216);
+  --card: light-dark(#ffffff, #171b21);
+  --sunk: light-dark(#eceff3, #0b0e11);
+  --ink: light-dark(#14181f, #e9ecf0);
+  --soft: light-dark(#4f5967, #a3adba);
+  --line: light-dark(#d9dee5, #2a3038);
+  --marker: light-dark(#ffe254, #ffd83d);
+  --marked: light-dark(#fff1a6, #4d4312);
+  --act: light-dark(#14181f, #ffd83d);
+  --on-act: light-dark(#ffffff, #14181f);
+  --good: light-dark(#0b7a4b, #4fd08f);
+  --good-soft: light-dark(#dcf3e7, #12301f);
+  --bad: light-dark(#b8321f, #ff8d78);
+  --bad-soft: light-dark(#fbe5e1, #3a1812);
+  --warn: light-dark(#8a5a00, #f0b557);
+  --warn-soft: light-dark(#fdf0d8, #362710);
+  --link: light-dark(#1d4fbf, #8fb4ff);
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-sunk: var(--sunk);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-marker: var(--marker);
+  --color-marked: var(--marked);
+  --color-act: var(--act);
+  --color-on-act: var(--on-act);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-link: var(--link);
+  --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --radius-box: 10px;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 5rem;
+  }
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  code,
+  pre {
+    font-family: var(--font-mono);
+    font-variant-ligatures: none;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--marker);
+    color: #14181f;
+  }
+}
+
+@utility marked {
+  background: linear-gradient(transparent 8%, var(--marked) 8% 92%, transparent 92%);
+  box-decoration-break: clone;
+  padding-inline: 0.2em;
+  margin-inline: -0.2em;
+}
+
+/* Code colours: few, because the marker has to stay the loudest */
+.code-comment {
+  color: var(--soft);
+  font-style: italic;
+}
+.code-keyword,
+.code-literal,
+.code-built_in {
+  color: light-dark(#7a3fb0, #c9a2f2);
+}
+.code-string,
+.code-regexp {
+  color: light-dark(#0b7a4b, #7fd6a6);
+}
+.code-number {
+  color: light-dark(#a4530a, #f0b557);
+}
+.code-title,
+.code-type {
+  color: light-dark(#1d4fbf, #8fb4ff);
+}
+.code-meta {
+  color: light-dark(#8a5a00, #e0b46a);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The marker is drawn over the words, once, when the start page opens */
+@keyframes sweep {
+  from {
+    background-size: 0% 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
+}
+@utility sweep {
+  background: linear-gradient(transparent 8%, var(--marked) 8% 92%, transparent 92%) no-repeat;
+  box-decoration-break: clone;
+  padding-inline: 0.2em;
+  margin-inline: -0.2em;
+  animation: sweep 0.5s ease-out var(--when) backwards;
+}

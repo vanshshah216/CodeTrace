@@ -9,6 +9,7 @@ or don't fit the fact, the verdict becomes "can't tell". A wrong "stated" is the
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import PurePosixPath as Path
 
@@ -260,19 +261,24 @@ RANK = ["operation", "guard", "point", "reason", "option", "drawback", "protects
 
 
 def next_point(marks: list[Mark], done: list[Fact]) -> Mark | None:
-    """What to ask about next: first what is wrong, then what is missing or unclear."""
+    """What to ask about next: first what is wrong, then what is missing or unclear, and rather a new topic than the same one again."""
     left = [m for m in marks if m.verdict != STATED and m.fact not in done]
-    return min(left, key=lambda m: (m.verdict != CONTRADICTED, RANK.index(m.fact.kind)), default=None)
+    return min(left, key=lambda m: (m.verdict != CONTRADICTED, topic(m.fact) in map(topic, done), RANK.index(m.fact.kind)), default=None)
 
 
-def follow_up(mark: Mark, marks: list[Mark]) -> str:
-    """A question about this fact that doesn't give it away. If the answer was wrong, it shows the line that proves it."""
+def topic(fact: Fact) -> tuple[str, str]:
+    return fact.kind, fact.action
+
+
+def follow_up(mark: Mark, marks: list[Mark], done: Sequence[Fact] = ()) -> str:
+    """A question about this fact that doesn't give it away. If the answer was wrong, it shows the line that proves it. `done` holds
+    what was asked about before."""
     fact = mark.fact
     if mark.verdict == CONTRADICTED and fact.evidence:
         name = fact.target or fact.names[-1]
         line = fact.evidence[-1] if fact.kind == "operation" else next((e for e in fact.evidence if name in e.text), fact.evidence[0])
         return f'You said: "{mark.quote}". Look at {line.path}:{line.line}:\n    {line.text}\nWhat does this line tell you?'
-    known = any(m.verdict == STATED and (m.fact.kind, m.fact.action) == (fact.kind, fact.action) for m in marks)
+    known = topic(fact) in [*(topic(m.fact) for m in marks if m.verdict == STATED), *map(topic, done)]
     hint = fact.hint or HINTS[fact.kind].format(first=fact.names[0] if fact.names else "", does=DOES.get(fact.action, "do"), more="else " if known else "")
     if mark.quote:
         return f'You said: "{mark.quote}". Can you be more precise? {hint}'
