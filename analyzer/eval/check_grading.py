@@ -3,6 +3,7 @@
 python eval/check_grading.py              the program's own check, without an AI
 python eval/check_grading.py <folder>     the same check with the facts of real projects
 python eval/check_grading.py groq [dev]   the whole grading with this AI. It asks before sending
+python eval/check_grading.py groq human   the same with answers about real projects that a person marked with mark.py
 """
 
 import collections
@@ -15,7 +16,7 @@ from codetrace.ai import permission
 from codetrace.analyze import open_workspace
 from codetrace.gateway import SERVICES, Gateway, GatewayError
 from codetrace.grade import CONTRADICTED, MISSING, STATED, UNCLEAR, check, grade, stems
-from codetrace.open_questions import build_open_questions
+from codetrace.open_questions import OpenQuestion, build_open_questions
 
 HERE = Path(__file__).parent
 FULL = {"S": STATED, "C": CONTRADICTED, "M": MISSING, "U": UNCLEAR}
@@ -23,7 +24,11 @@ QUESTIONS = build_open_questions(open_workspace(HERE.parent.parent / "guides/sou
 
 
 def cases(which: str) -> list[tuple]:
-    """(question, answer, fact, right verdict, the words that show it) for each fact, grouped by answer."""
+    """(question, answer, [(right verdict, the words that show it)] for each fact)."""
+    if which == "human":
+        marks = json.loads((HERE / "human_marks.json").read_text("utf-8"))
+        items = json.loads((HERE / "data" / "human_questions.json").read_text("utf-8"))
+        return [(OpenQuestion.from_dict(i["question"]), i["answer"], [(v, "") for v in marks[i["id"]]]) for i in items if i["id"] in marks]
     found = []
     for item in json.loads((HERE / "answers.json").read_text("utf-8")):
         if which in ("", item["set"]):
@@ -110,7 +115,11 @@ def with_ai(service: str, which: str) -> None:
             simple[verdict, by_words(answer, mark.fact)] += 1
             if mark.verdict != verdict:
                 print(f"  {verdict} -> {mark.verdict}: {mark.fact.text} | {mark.quote} | {mark.problem}", flush=True)
-    for name, counts in ((service, table), ("only words", simple)):
+    report((service, table), ("only words", simple))
+
+
+def report(*results: tuple[str, collections.Counter]) -> None:
+    for name, counts in results:
         said = sum(n for (_, got), n in counts.items() if got == STATED)
         wrong = sum(n for (real, got), n in counts.items() if got == STATED != real)
         same = sum(n for (real, got), n in counts.items() if real == got)
@@ -122,7 +131,7 @@ def with_ai(service: str, which: str) -> None:
 
 if __name__ == "__main__":
     names = [a for a in sys.argv[1:] if a in SERVICES]
-    which = next((a for a in sys.argv[1:] if a in ("dev", "test")), "")
+    which = next((a for a in sys.argv[1:] if a in ("dev", "test", "human")), "")
     folders = [Path(a) for a in sys.argv[1:] if Path(a).is_dir()]
     if names:
         with_ai(names[0], which)
