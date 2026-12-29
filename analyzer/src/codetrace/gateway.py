@@ -160,8 +160,10 @@ class Gateway:
                     return _checked(schema, json.loads(json.loads(reply)["choices"][0]["message"]["content"]))
                 except (ValueError, KeyError, IndexError, TypeError, RecursionError):
                     problem, wait = "the reply had the wrong form", 0
-            elif status in (401, 403):
-                raise GatewayError(f"it did not accept the key in {service.key_name}")
+            elif status == 401:
+                raise GatewayError("it did not accept your key" if service.own_key else f"it did not accept the key in {service.key_name}")
+            elif status == 403:
+                raise GatewayError("it blocked the request (403). The key may still be right")
             elif status == 429:
                 problem = "its limit is reached"
             elif status == 404:
@@ -234,7 +236,7 @@ class _NoRedirects(urllib.request.HTTPRedirectHandler):
 
 def _post(service: Service, body: bytes) -> tuple[int, float, bytes]:
     """The status (0 if there was no reply), how long to wait before another try, and the reply."""
-    headers = {"Content-Type": "application/json"}
+    headers = {"Content-Type": "application/json", "User-Agent": "CodeTrace"}  # Groq blocks programs that don't say their name
     handlers = [_NoRedirects]
     if service.local:
         handlers.append(urllib.request.ProxyHandler({}))  # a proxy would carry the text off this computer
@@ -255,7 +257,8 @@ def _post(service: Service, body: bytes) -> tuple[int, float, bytes]:
                 wait = float(error.headers.get("retry-after", 3))
             except ValueError:  # a date
                 wait = LONGEST_WAIT + 1
-            return error.code, wait, b""
+            wrong_key = error.code == 400 and b"valid API key" in error.read(5_000)  # how Gemini says it
+            return 401 if wrong_key else error.code, wait, b""
     except (OSError, http.client.HTTPException, ValueError):  # ValueError: a key with a line break in it
         return 0, 1, b""
 

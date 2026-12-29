@@ -38,7 +38,7 @@ def collect(name: str, jobs: list) -> None:
             except GatewayError as error:
                 failed.append(job)
                 problem = str(error)
-                if "key" in problem or "model" in problem:
+                if any(word in problem for word in ("key", "model", "blocked")):
                     sys.exit(f"\nStopped: {problem}")
         print()
         if not failed:

@@ -211,6 +211,25 @@ def test_uses_the_next_service_after_a_fault(servers, tmp_path, waits, status, t
     assert KEY not in str(error.value)
 
 
+def test_says_its_name(servers, tmp_path):
+    """Groq answers 403 to the name that Python sends by itself, before it looks at the key."""
+    make(tmp_path, servers[0].service()).ask("Compare.", "code", FORM)
+    assert servers[0].got[0][0]["User-Agent"] == "CodeTrace"
+
+
+@pytest.mark.parametrize("status,body,message", [
+    (401, b"", "did not accept"),
+    (400, b'[{"error": {"code": 400, "message": "Please pass a valid API key"}}]', "did not accept"),
+    (400, b"the reply has the wrong form", "refused the request"),
+    (403, b"error code: 1010", "may still be right"),
+])
+def test_only_blames_the_key_if_it_is_the_key(servers, tmp_path, waits, status, body, message):
+    servers[0].replies = [(status, {}, body)]
+    with pytest.raises(GatewayError, match=message):
+        make(tmp_path, servers[0].service()).ask("Compare.", "code", FORM)
+    assert len(servers[0].got) == (2 if message == "refused the request" else 1)
+
+
 def test_stops_at_the_limit_of_requests(servers, tmp_path):
     limited = make(tmp_path, servers[0].service(), requests=3)
     servers[0].replies = [answer("no JSON")]
