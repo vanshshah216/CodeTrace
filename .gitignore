@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+*.egg-info/
+
+# Web
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+test-results/
+playwright-report/
+
+# Keys and local settings
+.env
+.env.*
+!.env.example
+*.pem
+
+# Downloaded for the accuracy checks, not ours to publish
+analyzer/eval/data/

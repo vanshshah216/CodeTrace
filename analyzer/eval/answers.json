@@ -1,0 +1,361 @@
+[
+ {
+  "set": "dev",
+  "question": "`POST /api/orders`",
+  "answer": "The frontend calls placeOrder, which posts the items. First protect checks the token, then createOrder runs. It lowers the stock with takeStock and then saves the order.",
+  "facts": [
+   "S The frontend calls placeOrder",
+   "S First protect checks the token",
+   "S then createOrder runs",
+   "S then saves the order",
+   "S It lowers the stock with takeStock"
+  ]
+ },
+ {
+  "set": "dev",
+  "question": "`POST /api/orders`",
+  "answer": "The order is saved in the database and the user gets a 201 back.",
+  "facts": [
+   "M",
+   "M",
+   "M",
+   "S The order is saved in the database",
+   "M"
+  ]
+ },
+ {
+  "set": "dev",
+  "question": "`POST /api/orders`",
+  "answer": "Anyone can place an order, there is no login check. The controller createOrder just saves the order in MongoDB. The stock isn't changed, that happens later when we ship.",
+  "facts": [
+   "M",
+   "C there is no login check",
+   "S The controller createOrder just saves the order",
+   "S createOrder just saves the order in MongoDB",
+   "C The stock isn't changed"
+  ]
+ },
+ {
+  "set": "dev",
+  "question": "`POST /api/orders`",
+  "answer": "I don't really remember this part, I think a friend wrote it.",
+  "facts": [
+   "M",
+   "M",
+   "M",
+   "M",
+   "M"
+  ]
+ },
+ {
+  "set": "dev",
+  "question": "`POST /api/orders`",
+  "answer": "Before anything else the middleware makes sure you are logged in. After that the order controller reduces the number of products we have and creates a new order document.",
+  "facts": [
+   "M",
+   "S Before anything else the middleware makes sure you are logged in",
+   "S After that the order controller",
+   "S creates a new order document",
+   "S reduces the number of products we have"
+  ]
+ },
+ {
+  "set": "dev",
+  "question": "`POST /api/orders`",
+  "answer": "It goes through some checks and then the database is updated.",
+  "facts": [
+   "M",
+   "U",
+   "M",
+   "U",
+   "U"
+  ]
+ },
+ {
+  "set": "dev",
+  "question": "`GET /api/orders`",
+  "answer": "loadOrders sends the request. protect loads the user from the token. listOrders then finds all orders of this user and returns them as JSON.",
+  "facts": [
+   "S loadOrders sends the request",
+   "S protect loads the user from the token",
+   "S listOrders then finds all orders of this user",
+   "S finds all orders of this user"
+  ]
+ },
+ {
+  "set": "dev",
+  "question": "`GET /api/orders`",
+  "answer": "It is a public endpoint, so everybody sees the orders. The orders are read from the orders table.",
+  "facts": [
+   "M",
+   "C It is a public endpoint",
+   "M",
+   "S The orders are read from the orders table"
+  ]
+ },
+ {
+  "set": "dev",
+  "question": "`POST /api/users`",
+  "answer": "The sign up form sends the email to the server. The server creates a new user in the database and answers with the id and the email.",
+  "facts": [
+   "U",
+   "M",
+   "S The server creates a new user in the database"
+  ]
+ },
+ {
+  "set": "dev",
+  "question": "`POST /api/users`",
+  "answer": "signUp in api.js posts the form, and signUp in the user controller only reads the user, it never writes anything.",
+  "facts": [
+   "S signUp in api.js posts the form",
+   "S signUp in the user controller",
+   "C it never writes anything"
+  ]
+ },
+ {
+  "set": "dev",
+  "question": "`GET /api/users/profile`",
+  "answer": "First the token is checked, so only logged in users get here. Then profile looks up the user by id and sends back the public part.",
+  "facts": [
+   "M",
+   "S First the token is checked",
+   "S Then profile looks up the user by id",
+   "S looks up the user by id"
+  ]
+ },
+ {
+  "set": "dev",
+  "question": "`GET /api/users/:id`",
+  "answer": "Only admins can see other users. The server checks the token first and then if you are an admin. Then getUser gets the user from the database.",
+  "facts": [
+   "S The server checks the token first",
+   "S then if you are an admin",
+   "S Then getUser gets the user",
+   "S getUser gets the user from the database"
+  ]
+ },
+ {
+  "set": "dev",
+  "question": "`GET /api/users/:id`",
+  "answer": "Every logged in user can open this page, there is no admin check. It shows the user.",
+  "facts": [
+   "S Every logged in user can open this page",
+   "C there is no admin check",
+   "M",
+   "U"
+  ]
+ },
+ {
+  "set": "dev",
+  "question": "`DELETE /api/users/:id`",
+  "answer": "removeUser deletes the user from the database, but only for admins with a valid token.",
+  "facts": [
+   "S with a valid token",
+   "S only for admins",
+   "S removeUser deletes the user",
+   "S deletes the user from the database"
+  ]
+ },
+ {
+  "set": "dev",
+  "question": "`DELETE /api/users/:id`",
+  "answer": "The user isn't really deleted, the account is only marked as inactive.",
+  "facts": [
+   "M",
+   "M",
+   "M",
+   "C The user isn't really deleted"
+  ]
+ },
+ {
+  "set": "dev",
+  "question": "Suppose `protect`",
+  "answer": "All order requests and the profile would be open to everyone. req.user would be empty, because protect loads the user from the database.",
+  "facts": [
+   "U",
+   "S protect loads the user from the database"
+  ]
+ },
+ {
+  "set": "dev",
+  "question": "Suppose `protect`",
+  "answer": "Nothing would change, protect is not used anywhere.",
+  "facts": [
+   "C protect is not used anywhere",
+   "M"
+  ]
+ },
+ {
+  "set": "dev",
+  "question": "Suppose `takeStock`",
+  "answer": "createOrder calls it, so orders would still be saved, but the stock of the products would never go down.",
+  "facts": [
+   "S createOrder calls it",
+   "S orders would still be saved",
+   "S the stock of the products would never go down"
+  ]
+ },
+ {
+  "set": "dev",
+  "question": "Suppose `takeStock`",
+  "answer": "You couldn't log in any more, because it checks the password.",
+  "facts": [
+   "M",
+   "M",
+   "C it checks the password"
+  ]
+ },
+ {
+  "set": "test",
+  "question": "`POST /api/orders`",
+  "answer": "placeOrder sends the cart with axios. On the server protect verifies the JWT. createOrder checks that the cart isn't empty, takes the items out of stock and stores the order for the user.",
+  "facts": [
+   "S placeOrder sends the cart with axios",
+   "S On the server protect verifies the JWT",
+   "S createOrder checks that the cart isn't empty",
+   "S stores the order for the user",
+   "S takes the items out of stock"
+  ]
+ },
+ {
+  "set": "test",
+  "question": "`POST /api/orders`",
+  "answer": "The order gets created only if the token is valid. The user record is updated with the new order.",
+  "facts": [
+   "M",
+   "S only if the token is valid",
+   "M",
+   "S The order gets created",
+   "M"
+  ]
+ },
+ {
+  "set": "test",
+  "question": "`POST /api/orders`",
+  "answer": "createOrder first saves the order and at the end protect checks if the user was allowed to do it. The stock is only read, not changed.",
+  "facts": [
+   "M",
+   "C at the end protect checks if the user was allowed to do it",
+   "S createOrder first saves the order",
+   "S createOrder first saves the order",
+   "C The stock is only read, not changed"
+  ]
+ },
+ {
+  "set": "test",
+  "question": "`POST /api/orders`",
+  "answer": "It validates the request, does the business logic and returns a response.",
+  "facts": [
+   "M",
+   "U",
+   "M",
+   "M",
+   "M"
+  ]
+ },
+ {
+  "set": "test",
+  "question": "`GET /api/orders`",
+  "answer": "When the page opens, loadOrders calls the backend. You need to be signed in. The handler searches the orders that belong to you.",
+  "facts": [
+   "S loadOrders calls the backend",
+   "S You need to be signed in",
+   "U",
+   "S searches the orders that belong to you"
+  ]
+ },
+ {
+  "set": "test",
+  "question": "`GET /api/orders`",
+  "answer": "listOrders deletes old orders and returns the rest.",
+  "facts": [
+   "M",
+   "M",
+   "S listOrders deletes old orders",
+   "C deletes old orders"
+  ]
+ },
+ {
+  "set": "test",
+  "question": "`POST /api/users`",
+  "answer": "A new row for the user gets inserted. Before that protect makes sure the person is logged in.",
+  "facts": [
+   "M",
+   "M",
+   "S A new row for the user gets inserted"
+  ]
+ },
+ {
+  "set": "test",
+  "question": "`POST /api/users`",
+  "answer": "The function signUp in the controller handles it and stores the new account.",
+  "facts": [
+   "M",
+   "S The function signUp in the controller handles it",
+   "S stores the new account"
+  ]
+ },
+ {
+  "set": "test",
+  "question": "`GET /api/users/profile`",
+  "answer": "loadProfile asks for the data. profile returns the user that is already in the token, so the database isn't needed.",
+  "facts": [
+   "S loadProfile asks for the data",
+   "M",
+   "S profile returns the user",
+   "C the database isn't needed"
+  ]
+ },
+ {
+  "set": "test",
+  "question": "`GET /api/users/:id`",
+  "answer": "The admin middleware answers with 403 if you are not an admin. After that the user is fetched by the id in the URL.",
+  "facts": [
+   "M",
+   "S The admin middleware answers with 403 if you are not an admin",
+   "M",
+   "S the user is fetched by the id in the URL"
+  ]
+ },
+ {
+  "set": "test",
+  "question": "`DELETE /api/users/:id`",
+  "answer": "Anybody with a token can delete accounts. removeUser finds the account by id and removes it.",
+  "facts": [
+   "S Anybody with a token",
+   "C Anybody with a token can delete accounts",
+   "S removeUser finds the account by id and removes it",
+   "S finds the account by id and removes it"
+  ]
+ },
+ {
+  "set": "test",
+  "question": "Suppose `protect`",
+  "answer": "Orders, creating orders, the profile, looking at a user and deleting a user would all work without a login. Also nobody would be looked up in the User collection.",
+  "facts": [
+   "S Orders, creating orders, the profile, looking at a user and deleting a user would all work without a login",
+   "S nobody would be looked up in the User collection"
+  ]
+ },
+ {
+  "set": "test",
+  "question": "Suppose `takeStock`",
+  "answer": "We would sell more than we have, since the product count is not reduced when someone places an order.",
+  "facts": [
+   "M",
+   "S when someone places an order",
+   "S the product count is not reduced"
+  ]
+ },
+ {
+  "set": "test",
+  "question": "Suppose `takeStock`",
+  "answer": "Only the page that lists the products uses it. It would be empty.",
+  "facts": [
+   "C Only the page that lists the products uses it",
+   "C Only the page that lists the products uses it",
+   "M"
+  ]
+ }
+]

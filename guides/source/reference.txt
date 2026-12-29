@@ -1,0 +1,366 @@
+# model.py
+Symbol | One named thing in the code: a file, class, function, method or variable, with its place.
+Edge | One link from a symbol to another, with its kind, file, line and confidence.
+Route | One backend address, such as `POST /api/orders`, and the function that handles it.
+HttpCall | One request the frontend sends, and the route it was matched to.
+DbOp | One database operation: who runs it, whether it reads, writes or deletes, and on what.
+Unresolved | One call that couldn't be linked, with the reason.
+Project | The finished map: lists of everything above.
+Project.to_dict | Turns the map into plain data, so it can be saved as JSON.
+
+# facts.py
+Arg | One argument in a call. It can be text, a name, an object, a list, another call or a function.
+Call | One call as written: who calls, on what, the name, the line and the arguments.
+Call.text | The call as dotted text, such as `Order.create`.
+Import | One imported name: which module, and which name inside it.
+Decorator | One `@decorator` or Java annotation, and the function or class it sits on.
+FileFacts | Everything one file says: symbols, imports, calls, types, constants and exports.
+FileFacts.module_id | The id of the file itself: its path followed by `::`.
+
+# ingest.py
+IngestError | The error for a project that can't be used. Its message is safe to show to a user.
+Limits | The largest size, file count, folder depth and download time that are allowed.
+open_project | Turns a folder, ZIP or GitHub link into a folder to read, and deletes temporary copies afterwards.
+extract_zip | Unpacks a ZIP file by file, checking each path and counting the real bytes.
+_safe_path | Refuses a path that could leave the project folder, and leaves out names that Windows can't store.
+_GitHubOnly | Stops a download that is passed on to an address outside GitHub.
+_GitHubOnly.redirect_request | Checks the new address before it is opened.
+download_github | Checks the link, downloads the project as a ZIP with limits on size and time, and unpacks it.
+_long | The full path in a form that lets Windows use very long names.
+_force_remove | Deletes read-only files, which Windows refuses to delete at first.
+
+# isolate.py
+run_limited | Runs a function in a second process, and stops it if it takes too much time or memory.
+_child | The part that runs in the second process: does the work and sends back the result or a safe error.
+_memory | How much memory a process uses.
+
+# discover.py
+Discovered | The result: source files, useful settings, and what was skipped and why.
+discover | Walks the folders and decides what to do with each file.
+spring_prefix | Reads the address prefix from a Spring settings file, and nothing else in it.
+_skip_reason | Says why a source file should be skipped: too large, minified or only type declarations.
+is_test | Whether a path looks like test code.
+
+# analyze.py
+Workspace | The map together with the source and the resolver, for steps that look at the code again.
+Workspace.lines | The lines of a file, split the same way the parser counts them.
+Workspace.with_change | The same project with one file edited in memory. Used by the break-it drills.
+open_workspace | Reads a folder and returns its workspace.
+read_workspace | The same, for source that is already in memory.
+analyze_directory | Reads a folder and returns only the map.
+analyze_sources | The same, for source that is already in memory. The tests use it.
+_read | Runs the right language reader on every file.
+_connect | Runs the resolver, the web step and the database step, and puts the map together.
+_call_edges | Asks the resolver about every call: a link if it is proven, otherwise an unresolved entry.
+_implementations | Links interface methods to the methods that implement them.
+
+# languages/__init__.py
+extract | Chooses the reader by file ending and runs it.
+
+# languages/base.py
+text | The source text of a tree node.
+line | The line number of a tree node, counted from 1.
+Extractor | What the three language readers share.
+Extractor.__init__ | Parses the file and records the file itself as the first symbol.
+Extractor.add_symbol | Records a class, function or variable and gives it a unique id.
+Extractor.add_call | Records a call.
+Extractor.note_assignment | Remembers when a name is given a second value, because its type is then uncertain.
+Extractor.enclosing_class | The class around a function, if there is one.
+
+# languages/python.py
+extract | Reads one Python file.
+_Python | The Python reader. Each `visit_…` method handles one kind of syntax.
+_Python.run | Visits everything at the top of the file.
+_Python.visit | Calls the method for this kind of node, or goes on to its children.
+_Python.visit_import_statement | `import a.b as c`.
+_Python.visit_import_from_statement | `from a import b as c`, and `from a import *`.
+_Python.visit_decorated_definition | Links each decorator to the function or class below it.
+_Python.visit_class_definition | Records a class, its parents and its methods.
+_Python.visit_function_definition | Records a function, its parameters, its return type and its body.
+_Python.read_parameters | Records parameter names and declared types, leaving out `self`.
+_Python.read_type | Finds the class in a type such as `User | None` or `Annotated[User, Depends(f)]`.
+_Python.visit_assignment | Records what a variable is set to.
+_Python.assignment_key | Which variable is set: a plain name, or `self.name` on the class.
+_Python.remember_value | Stores the call, type or text a variable was given.
+_Python.visit_for_statement | Records the loop variable as a local name.
+_Python.visit_as_pattern | Handles `with open() as f`.
+_Python.bind_targets | Records every name in a pattern such as `a, b` as local.
+_Python.visit_call | Records a call. `Depends(f)` is recorded as a dependency on `f`.
+_Python.read_call | Builds a `Call` with its arguments.
+_Python.reference | Turns `a.b.c` into a `Call` without arguments.
+_Python.read_chain | Splits `a.b().c` into its parts.
+_Python.read_argument | Describes one argument as an `Arg`.
+_Python.read_string | Reads text, f-strings and joined strings as fixed and variable pieces.
+
+# languages/javascript.py
+grammar_for | Chooses the grammar for JavaScript, TypeScript or TSX.
+extract | Reads one JavaScript or TypeScript file.
+unwrap | Removes brackets, `await` and type casts from around a value.
+is_call | Whether a node is a call to a given name.
+_JavaScript | The JavaScript and TypeScript reader.
+_JavaScript.run | Visits everything at the top of the file.
+_JavaScript.visit | Calls the method for this kind of node. Calls in an unnamed function belong to the function around it.
+_JavaScript.visit_import_statement | `import a, { b as c } from "x"`.
+_JavaScript.visit_export_statement | `export …`, including exports passed on from another file.
+_JavaScript.declared_names | The names a declaration creates.
+_JavaScript.export_value | Handles `export default`, `module.exports =` and `exports.x =`.
+_JavaScript.object_entries | The names and values of an object.
+_JavaScript.visit_shorthand_property_identifier | Ignores `{ name }`, which isn't a call.
+_JavaScript.visit_function_declaration | `function name() {}`.
+_JavaScript.define_function | Records a function, its parameters, its return type and its body.
+_JavaScript.read_return_type | The declared return type. `Promise<User>` counts as `User`.
+_JavaScript.define | Records `name = value` as a function or a variable, looking inside wrappers such as `asyncHandler(…)`.
+_JavaScript.define_members | Records the functions inside an object, such as `const api = { save() {} }`.
+_JavaScript.visit_class | Records a class, its parents, methods and fields.
+_JavaScript.visit_interface_declaration | Records a TypeScript interface.
+_JavaScript.visit_type_alias_declaration | Ignores `type X = …`, which holds no running code.
+_JavaScript.visit_variable_declarator | `const name = value`, including `require(…)` and unpacking.
+_JavaScript.required_module | The module name in `require("x")`.
+_JavaScript.read_destructuring | `const { a, b: c } = …`.
+_JavaScript.read_parameters | Records parameter names and declared types.
+_JavaScript.bind_pattern | Records every name in a pattern as local.
+_JavaScript.visit_catch_clause | Records the error name in `catch (e)`.
+_JavaScript.visit_for_in_statement | Records the loop variable.
+_JavaScript.read_annotation | Stores a declared TypeScript type.
+_JavaScript.remember_value | Stores the call, type or text a variable was given.
+_JavaScript.visit_assignment_expression | `a = b`, `this.a = b` and `module.exports = …`.
+_JavaScript.visit_augmented_assignment_expression | `a += b`, which makes the value of `a` uncertain.
+_JavaScript.note_change | Marks a variable as changed in the scope that owns it.
+_JavaScript.visit_call_expression | Records a call, and gives route handlers written in place a symbol of their own.
+_JavaScript.inline_handler | Finds the function in `(req, res) => …` or `asyncHandler((req, res) => …)`.
+_JavaScript.visit_new_expression | `new Service()`.
+_JavaScript.read_call | Builds a `Call`, and remembers the path in `router.route("/x").get(f)`.
+_JavaScript.read_chain | Splits `a.b().c` into its parts.
+_JavaScript.read_argument | Describes one argument as an `Arg`.
+_JavaScript.visit_pair | Records functions given to React Query, such as `queryFn: load`.
+_JavaScript.add_reference | Records that a function is passed on rather than called.
+_JavaScript.visit_jsx_opening_element | `<Cart />` becomes a “renders” link to `Cart`.
+_JavaScript.visit_jsx_attribute | `onClick={buy}` becomes an “event” link to `buy`.
+_JavaScript.read_string | Reads text, templates and joined strings as fixed and variable pieces.
+
+# languages/java.py
+extract | Reads one Java file.
+_Java | The Java reader.
+_Java.run | Visits everything at the top of the file.
+_Java.visit | Calls the method for this kind of node, or goes on to its children.
+_Java.visit_package_declaration | Stores the package name.
+_Java.visit_import_declaration | Normal, static and `.*` imports.
+_Java.visit_type | Records a class, record, enum or interface, with its parents and annotations.
+_Java.visit_field_declaration | Records a field with its type and value.
+_Java.visit_method_declaration | Records a method with parameters, types and annotations.
+_Java.visit_local_variable_declaration | Records a variable and its type, including `var`.
+_Java.visit_enhanced_for_statement | Records the variable in `for (Item i : items)`.
+_Java.declare | Stores the declared type of a name.
+_Java.visit_method_invocation | Records a method call.
+_Java.visit_method_reference | Records `Type::method` as a call.
+_Java.visit_object_creation_expression | Records `new Type(…)`.
+_Java.read_invocation | Builds a `Call` with its arguments.
+_Java.read_chain | Splits `a.b().c` into its parts.
+_Java.read_annotations | Stores annotations such as `@GetMapping("/x")`.
+_Java.read_argument | Describes one argument as an `Arg`.
+_Java.read_string | Reads text and joined text as fixed and variable pieces.
+
+# resolve.py
+Target | The answer to “what is this name?”: a kind and a value.
+Resolver | Connects names to definitions across all files.
+Resolver.__init__ | Builds the indexes: all symbols, Python modules and Java types.
+Resolver._read_js_configs | Reads import shortcuts from `tsconfig.json`, package names and Spring prefixes.
+Resolver.spring_prefix | The prefix in front of a file's Spring routes, and whether it is certain.
+Resolver.find_js | The file a JavaScript import points to.
+Resolver._js_file | Tries the possible endings: `.ts`, `.js`, `/index.js` and so on.
+Resolver.find_python | The file a Python import points to.
+Resolver.lookup | What a plain name means at one place, searching from the inside out.
+Resolver.value_of | What a variable holds, from its type or the call that made it.
+Resolver.lookup_module | What a name means at the top of a file: a definition, an import or a type.
+Resolver.find_java_type | A Java class in the same package or a `.*` import.
+Resolver.resolve_import | Follows one import to the definition behind it.
+Resolver.exported | What a file exports under a name, also when it only passes it on.
+Resolver.instance_of | Turns a type name into “an object of this class”.
+Resolver.callable | Treats a whole JavaScript module as its default export.
+Resolver.as_value | Picks the constant when a TypeScript interface shares its name.
+Resolver.member | What `.name` means on a module, class, object or variable.
+Resolver.find_member | Finds a method on a class or its parents.
+Resolver.pick_overload | Chooses between Java methods with the same name, or refuses to.
+Resolver.enclosing_class | The class around a function.
+Resolver.resolve | The main entry: which definition does this call reach?
+Resolver.argument_type | The Java type of an argument, where it is known.
+Resolver.resolve_name | The same for dotted text such as `auth.protect`.
+Resolver.resolve_chain | Works through `a.b().c` one part at a time.
+Resolver._first | The first part of a chain, with Java's rules for unqualified calls.
+Resolver.result_of | What calling something returns, if that is certain.
+Resolver.constant | The fixed text behind a name, for addresses kept in constants.
+_read_json | Reads JSON that has comments or extra commas.
+
+# urls.py
+flatten | Joins the pieces of an address. Unknown values become `{}`.
+split_host | Separates `http://host` from the path.
+join | Joins path pieces with single slashes.
+segments | Splits a path into parts, with every kind of parameter written as `{}`.
+matches | Whether a request fits a route, and how closely.
+
+# web.py
+_Mount | One place where a router is attached: to what, with which prefix and checks.
+_Place | One complete way from the app down to a router.
+_Router | An app or router variable, with its mounts and middleware.
+Web | The web step.
+Web.__init__ | Starts with empty lists.
+Web.run | Runs the parts of this step in order.
+Web.text_of | The text of an argument, and whether all of it is known.
+Web.find_routers | Finds variables made by `express()`, `Router()`, `FastAPI()` and so on.
+Web.follow_arguments | When an app is passed to a function, that function's parameter is the same app.
+Web.router_for | The router a name refers to.
+Web.router_at | The router behind something the resolver found.
+Web.required_router | The router in `app.use("/x", require("./x"))`.
+Web.find_mounts | Finds every `use`, `include_router` and `register_blueprint`.
+Web.unroll | Treats a loop over a list of routes as one mount per item.
+Web.mount | Records one Express mount, with the checks written before the router.
+Web.gap | Names something that runs before a handler but couldn't be identified.
+Web.python_hooks | Finds functions that Flask or FastAPI runs before every handler.
+Web.function_for | The project function an argument means: `auth`, `auth("admin")` or `wrap(save)`.
+Web.dependencies | The checks in FastAPI's `dependencies=[Depends(x)]`.
+Web.placements | Every way to reach a router, with the full prefix and checks collected on the way.
+Web.add_route | Adds one route, with links to its handler and checks.
+Web.python_routes | Flask and FastAPI routes, from their decorators.
+Web.express_routes | Express routes, from `router.get("/x", …)`.
+Web.next_routes | Next.js routes, from file names.
+Web.spring_routes | Spring routes, from annotations.
+Web.spring_paths | The paths written in a Spring annotation.
+Web.find_http_calls | Finds requests, then calls to functions that wrap them.
+Web.method_from | GET, POST and so on, when a wrapper gets it as an argument.
+Web.record | Stores a request, or notes that the function around it is a wrapper.
+Web.read_request | Recognises `fetch`, axios, axios instances and generated clients.
+Web.fetch_method | The method in the options of `fetch`.
+Web.method_value | The method as text, or the parameter it comes from.
+Web.axios_base | The base address of an axios instance.
+Web.connect | Matches every request with the best route.
+_flat | Opens lists of middleware such as `[auth, admin]`.
+_known | The method, or `?` when it is unknown.
+_suffix | A weaker match, for when a prefix may be hidden by a proxy.
+
+# database.py
+Database | The database step.
+Database.__init__ | Starts with empty lists.
+Database.run | Checks every call and stores those that are database operations.
+Database.sql | Recognises SQL text and reads the verb and table from it.
+Database.python | SQLAlchemy, Django ORM, Flask-SQLAlchemy and PyMongo.
+Database.python_model | The model a name refers to, if it is one.
+Database.is_model | Whether a class is a database model, also through its parents.
+Database.javascript | Prisma, Mongoose, Sequelize and Supabase.
+Database.made_from | The model behind a document, such as `const user = await User.findById(id)`.
+Database.document_model | The Mongoose or Sequelize model behind a name.
+Database.java | Spring Data repositories and MyBatis mappers.
+
+# flows.py
+Flow | One request from screen to database.
+Flow.confidence | `exact` only if both the route and the request are exact.
+build_flows | Builds a flow for every route and every request that reaches it.
+_walk | Follows links from the handler, in the order of the source, visiting each function once.
+_is_page | Whether a path starts at a Next.js page.
+_path_from_screen | Walks backwards from a request to the component it started from.
+
+# cli.py
+main | The `codetrace` command: reads the options, starts the work and prints the result.
+read_map | Runs in the separate process: builds the map and the text to print.
+read_questions | Runs in the separate process: builds the questions.
+quiz | The `codetrace quiz` command.
+summary | The counts printed at the top.
+describe | One flow as readable lines.
+
+# syntax.py
+parse | Turns source text into a syntax tree.
+statement_at | The whole statement on a line, even if it covers several lines.
+is_conditional | Whether a line is inside an `if`, so it may never run.
+leaves | The smallest parts of a tree: names, operators and signs.
+value_at | The value given to a property, also in JSX.
+balanced | The expression that starts at a position, up to where its brackets close.
+
+# reach.py
+May | The result of `may`: symbols, words, and why nothing can be ruled out, if that is so.
+Step | Where one symbol, property or variable leads directly.
+tokens | The names in a piece of code. Each property remembers what its chain starts with.
+Reach | Answers “can A reach B?” twice: what is certain, and what is possible.
+Reach.__init__ | Builds the indexes: links by start, symbols by name, and values given to properties.
+Reach.must | Everything reached through proven links, with the shortest chain to it.
+Reach._programs | Groups files that can run together. The frontend and the backend are separate groups.
+Reach._bound_names | Every place where a property gets a value, such as `onSave={save}`.
+Reach.text | The source of a symbol. For a class, only what runs when an object is created.
+Reach._has_outside_base | Whether a class extends a library class, which can call any of its methods.
+Reach.may | Everything that might be reached. The rest is ruled out, unless `opaque` is set.
+Reach._step | The next places from one symbol, property or variable. The result is remembered.
+Reach._step_symbol | The same for a function: its links, its names and what makes it unclear.
+Reach._follow | Turns names in code into everything they could stand for.
+Reach._follow_default | Follows what a file exports as its default.
+Reach._parameter | Finds a property that is set from a parameter, as in a constructor.
+Reach._from_library | Whether `toast.error()` belongs to a library, so it can't lead back here.
+Reach._set_in | Every name that gets a value in or around a scope.
+Reach._is_code | Whether an id is a real function or class outside the tests.
+Reach._unpacked | Names taken out of an object, as in `const { login } = useAuth()`.
+Reach.declared | The names used in statements that set a variable.
+Reach.around_requests | Functions that run with every request because of an axios interceptor.
+Reach.may_change | The models that might be changed, or the reason why that can't be known.
+Reach._continues_operation | Whether a call is chained to a database call, as in `User.find().remove()`.
+
+# matching.py
+constrained | Whether a path accepts only some values, such as `/:id(\d+)`.
+places | Where a route is registered, from the app down.
+registered_first | Whether one route is registered before another, or `None` if that isn't known.
+example | A real address for a pattern: `/users/:id` becomes `/users/42`.
+candidates | All routes that fit a request.
+choose | The one route that gets the request, or `None` if that can't be proven.
+
+# questions.py
+Evidence | One file, line and piece of code that proves an answer.
+Question | One finished question with its options, answer, explanation and evidence.
+Question.to_dict | Turns a question into plain data, so it can be saved as JSON.
+Question.from_dict | The way back: plain data to a question.
+Builder | Writes the eight kinds of question.
+Builder.__init__ | Prepares the reach engine, the routes, the requests and the checks of each route.
+Builder.build | Runs all eight kinds and removes duplicates.
+Builder.label | How a function is shown in an option, such as "`buy` in Shop.jsx".
+Builder.short | The shortest file name that is still unique.
+Builder.named | Whether a function has a name the user would recognise.
+Builder.statement | The whole statement on a line, to show in a question.
+Builder.at | Evidence for a line.
+Builder.of | Evidence for a function.
+Builder.step | Evidence for a link.
+Builder.ask | Mixes right and wrong options into a question, or refuses if there are too few.
+Builder.certain | Routes with a proven path that really receive their requests.
+Builder.tree | The syntax tree of a file, kept for the next use.
+Builder.handlers | “Which function handles this route?”
+Builder.full_paths | “What is the full path of this route?”
+Builder.matching | “Two routes fit this address. Which one gets the request?”
+Builder.before | Functions proven to run before a handler.
+Builder.might_run_before | Functions that could run before a handler, or `None` if that isn't known.
+Builder._hidden_dependency | Whether FastAPI runs a function that isn't named in the code.
+Builder.checks | “Which functions run before the handler?”
+Builder.requests | “Which route can this click send a request to?”
+Builder.goes_elsewhere | Whether a request goes to another website.
+Builder.changes | “Which models does this route change?”
+Builder.callers | “This function changes. Which others must change too?”
+Builder._mentions | Whether a function could call another one directly, under any name.
+Builder.sequences | “Put the steps of this request in order.”
+build_questions | The main entry: all questions and all drills for a project.
+
+# drills.py
+Drills | Writes the four kinds of break-it drill.
+Drills.__init__ | Uses the same builder as the questions.
+Drills.build | Runs all four kinds, with at most 12 of each of the first three.
+Drills.spread | A fixed but mixed order, so drills don't all come from one file.
+Drills.order | Drill: a route is moved above another.
+Drills.move_above | Makes the changed file for that drill.
+Drills.path | Drill: part of a path is renamed on the server.
+Drills.rename | Makes a small, realistic slip: `users` becomes `user`.
+Drills.guard | Drill: a check is removed.
+Drills.without | Makes the changed file for that drill.
+Drills.replace | Edits one statement, and refuses if the result has a syntax error.
+Drills.line | Drill: finds functions in which one line can be changed.
+Drills.changed_line | Changes one operator, and asks which line is wrong.
+
+# quiz.py
+plain | Removes hidden characters, so that text from a project is safe to print.
+pick | Chooses a mix of kinds, covers different code and puts easy questions first.
+read_reply | Turns `A, C` into positions, or says that the reply can't be used.
+is_right | Compares a reply with the answer. The order only counts for “sequence” questions.
+show | The question as text, without hidden terminal commands.
+explain | The answer, the explanation and the lines that prove it.
+run | Asks the questions one by one and keeps the score for each skill.

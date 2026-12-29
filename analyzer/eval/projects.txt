@@ -1,0 +1,19 @@
+# round repository checks
+round1 miguelgrinberg/microblog python
+round1 fastapi/full-stack-fastapi-template python,ts
+round1 shadcn-ui/taxonomy ts
+round1 bradtraversy/proshop_mern ts
+round1 gothinkster/node-express-realworld-example-app ts
+round1 gothinkster/spring-boot-realworld-example-app java
+round2 nsidnev/fastapi-realworld-example-app python
+round2 gothinkster/flask-realworld-example-app python
+round2 mckaywrigley/chatbot-ui ts
+round2 adrianhajdin/project_mern_memories ts
+round2 hagopj13/node-express-boilerplate ts
+round2 spring-projects/spring-petclinic java
+round3 miguelgrinberg/flasky python
+round3 teamhide/fastapi-boilerplate python
+round3 basir/mern-amazona ts
+round3 vercel/ai-chatbot ts
+round3 santiq/bulletproof-nodejs ts
+round3 callicoder/spring-security-react-ant-design-polls-app java,ts

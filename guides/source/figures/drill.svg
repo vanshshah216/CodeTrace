@@ -1,0 +1,9 @@
+<svg viewBox="0 0 680 168" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, sans-serif" font-size="11" fill="#1b2230">
+<defs><marker id="d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6b85"/></marker></defs>
+<g fill="#e8f0fb" stroke="#2f6fc4"><rect x="8" y="14" width="170" height="50" rx="5"/><rect x="252" y="14" width="170" height="50" rx="5"/></g>
+<g fill="#fff8e3" stroke="#b58a1b"><rect x="8" y="104" width="170" height="50" rx="5"/><rect x="252" y="104" width="170" height="50" rx="5"/></g>
+<rect x="502" y="52" width="170" height="64" rx="5" fill="#eaf6ee" stroke="#3a8f5c"/>
+<g font-weight="600"><text x="20" y="35">Your code</text><text x="264" y="35">Map before</text><text x="20" y="125">Changed copy</text><text x="264" y="125">Map after</text><text x="514" y="76">The difference</text></g>
+<g font-size="10"><text x="20" y="52">stays as it is on disk</text><text x="264" y="52">6 routes, all checks</text><text x="20" y="142">one edit, only in memory</text><text x="264" y="142">what is different now?</text><text x="514" y="93">is the answer</text><text x="190" y="33">read</text><text x="190" y="123">read again</text><text x="101" y="88">change one thing</text></g>
+<g stroke="#5b6b85" fill="none" marker-end="url(#d)"><path d="M178 39H250"/><path d="M178 129H250"/><path d="M93 64V102"/><path d="M422 39H462V74H500"/><path d="M422 129H462V94H500"/></g>
+</svg>
