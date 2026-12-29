@@ -31,19 +31,34 @@ const CODE: Row[] = [
 
 const GRADING: Row[] = [
   {
-    what: "Small local AI: “you said this” was wrong",
-    result: "1 of 9",
-    how: "On our own test answers. It rarely dares to give a verdict: only 31 of 128 were right. Too weak to recommend",
+    what: "Groq's AI, answers about code: “you said this” was wrong",
+    result: "0 of 23",
+    how: "On our own test answers, which were never used while building. Without CodeTrace's own check it would have been 3 of 29. But 23 are too few to prove the goal, and an AI, Claude, wrote both the answers and the right verdicts",
   },
   {
-    what: "Without any AI, only comparing words",
-    result: "29 of 80 wrong",
+    what: "Groq's AI, answers about school science: the same mistake",
+    result: "6 of 16",
+    how: "Real students, marked by people for a research contest. This misses the goal by far. It is not about code, so CodeTrace can't check here whether the words fit the fact, but it shows that the AI alone is too generous",
+  },
+  {
+    what: "Groq's AI, answers about code: all verdicts that are right",
+    result: "43 of 54",
+    how: "Only comparing words reaches 32. The most common weakness: it noticed only 3 of 7 contradictions. The others became “missing” or “can't tell”",
+  },
+  {
+    what: "Without any AI, only comparing words: “you said this” was wrong",
+    result: "12 of 33",
     how: "This is why CodeTrace doesn't mark by keywords, and lets you compare yourself if you use no AI",
   },
   {
-    what: "Groq, gpt-oss-120b",
+    what: "A small AI on the own computer (llama3.2:3b): all verdicts that are right",
+    result: "11 of 54",
+    how: "Too weak to recommend. It rarely dares to give a verdict",
+  },
+  {
+    what: "Answers about nine real projects, marked by a person",
     result: "Not measured yet",
-    how: "The test is ready: our own answers, 45 answers marked by a person, and a public set of student answers",
+    how: "45 answers are ready to be marked. This will be the most important test, because it is about code and nobody could tune with it",
   },
 ];
 
@@ -85,7 +100,7 @@ export default function Accuracy() {
         />
         <Results
           title="Marking written answers"
-          intro="The worst mistake is praise for something wrong, because you would repeat it in the interview. The goal: when CodeTrace says “you said this”, it is wrong at most 5 times in 100."
+          intro="The worst mistake is praise for something wrong, because you would repeat it in the interview. The goal: when CodeTrace says “you said this”, it is wrong at most 5 times in 100. That is not proven yet, so check a verdict before you rely on it."
           rows={GRADING}
         />
         <section className="mt-12 max-w-2xl">

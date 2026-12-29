@@ -1,6 +1,6 @@
 # Milestone 3: AI gateway and grading
 
-**Status (29 December 2026): built, but the grading is not measured yet.** See [stage 1](#stage-1-as-built), [stage 2](#stage-2-as-built) and [stage 3 as built](#stage-3-as-built). Of stage 4, the PDF guide, the public answer sets and 45 answers to mark are ready. The measurement needs a Groq key and the marks of a person.
+**Status (29 December 2026): built and measured with a strong AI. The goal of 5% is not proven.** On our own answers about code, no praise was wrong (0 of 23). On public answers about school science, 6 of 16 were. See [stage 1](#stage-1-as-built), [stage 2](#stage-2-as-built) and [stage 3 as built](#stage-3-as-built). Of stage 4, only the comparison with a person's marks is missing. See [the results](#groq-gpt-oss-120b).
 
 ## Goal
 
@@ -135,11 +135,11 @@ Ollama is only used if you choose it. It never needs a yes, because the text sta
 
 So a secret without a telling name can slip through. That is why the exact text can be shown before you say yes.
 
-The gateway has 68 tests with a fake AI service that attacks it. It sends the gateway to another address, replies with broken, huge or endlessly slow data, tries to control the terminal, and repeats the key in an error message. Then 12 weaknesses were put into a copy, one at a time. The tests first missed one of them, the missing size limit. That test was repaired, and now all 12 are found.
+The gateway has 76 tests with a fake AI service that attacks it. It sends the gateway to another address, replies with broken, huge or endlessly slow data, tries to control the terminal, and repeats the key in an error message. Then 12 weaknesses were put into a copy, one at a time. The tests first missed one of them, the missing size limit. That test was repaired, and now all 12 are found.
 
 ### What is not proven yet
 
-- **No real online service was used**, because there is no key yet. Addresses, model names and limits come from the services' documents.
+- **Only Groq was used with a real key** (29 December 2026). The first request failed, although all tests with the fake service passed: Groq blocks programs that send Python's own name, before it looks at the key. Now CodeTrace sends its name. Gemini and OpenRouter were only asked with a made-up key, and refuse it as they should.
 - **The local model is too weak.** `llama3.2:3b` answered correctly in form, but judged 3 of 4 tiny examples right, and got the example in `codetrace ai test` wrong every time.
 - **Orders hidden in the code** can still influence a verdict. The marks help, but the real protection is the check of quotes in [stage 3](#stage-3-as-built).
 - **Your AI key** is hidden from the process that reads a project. But any program that you run yourself could still read it from CodeTrace's memory.
@@ -230,7 +230,8 @@ I also read 40 random facts next to their proof lines. All were true, but one wa
 | `src/codetrace/disputes.py` | Saves, shows and deletes the verdicts you disagree with |
 | `src/codetrace/interview.py` | The conversation: question, answer, follow-ups, result, "I disagree" |
 | `eval/answers.json` | 33 answers about the example shop, with the right verdict for each fact |
-| `eval/check_grading.py` | Measures the grading |
+| `eval/check_grading.py`, `check_public.py` | Measure the grading with our own and with public answers |
+| `eval/measure.py` | Runs both in the right order, and stops before the test answers if the practice answers go badly |
 
 ### What happens to one answer
 
@@ -284,6 +285,44 @@ The local model is too weak. It often quotes the facts instead of the answer, an
 
 Only looking for words is no solution either: more than a third of its praise is wrong, and it can't notice a contradiction.
 
+### Groq, gpt-oss-120b
+
+Measured on 29 December 2026 with one command, `eval/measure.ps1`. The order was fixed before: first the practice answers, and the rest only if those go well. Nothing was changed after the first result.
+
+**Our own answers about the example shop.** The other half was never used for adjusting:
+
+| | Half used for adjusting | Other half |
+|---|---|---|
+| "Stated" was wrong, with the program's check | 0 of 31 | **0 of 23** |
+| "Stated" was wrong, the AI alone | 1 of 33 | **3 of 29** |
+| "Stated" was wrong, only words | 17 of 47 | 12 of 33 |
+| Right verdicts, with the program's check | 60 of 74 | 43 of 54 |
+| Right verdicts, the AI alone | 61 of 74 | 45 of 54 |
+| Right verdicts, only words | 43 of 74 | 32 of 54 |
+| Contradictions noticed | 6 of 8 | **3 of 7** |
+
+**The check earns its place.** On the other half it stopped all 3 cases of wrong praise, and cost 3 right "stated" verdicts. For example, the AI took "`listOrders` deletes old orders" as proof that it *reads* orders. The check saw another action and said "can't tell".
+
+**Public answers.** 40 answers of real students about school science, 10 for each mark that people gave them:
+
+| | Groq | Only words |
+|---|---|---|
+| Right verdicts | 24 of 40 | 10 of 40 |
+| "Stated" was wrong | **6 of 16** | 4 of 6 |
+
+This misses the goal by far. Two of the six were marked "partly correct" by people, a mark that we don't have. Without these answers it is still 4 of 14. Here only the AI and the search for the quote are tested. The check that a quote fits its fact needs names from code, so it can't help. Each fact is also a whole model answer and not one single point.
+
+**What this means:**
+
+- The AI is clearly better than looking for words, in both tests. That was the condition for using one at all.
+- The AI alone is too generous. It must not mark answers without the program's check.
+- **The goal of 5% is not proven.** 0 of 23 sounds perfect, but if the true rate were 12%, such a result would still happen in 1 of 20 tests.
+- Contradictions are the weak spot. More than half were missed on the other half of our answers. The user then reads "not in your answer" or "can't tell", and not "this is wrong".
+
+**The rules stay as they are until the 45 answers are marked.** The mistakes above show what could be repaired: the words "isn't empty" and "if you are not an admin" cost two right verdicts, because the check sees a "not". But a repair needs a new test that nobody has seen, and the 45 answers are the only ones about code that are left.
+
+The free plan gave about 9 answers a minute.
+
 ### Security
 
 | Check | Result |
@@ -297,8 +336,8 @@ Your answers now leave your computer if you use an online service. You are asked
 
 ### What is not proven yet
 
-- **The bar of 5% is not tested with a good AI.** There is no key yet, so no online service has graded anything.
-- **Claude wrote the 33 answers and their verdicts**, about one small project. The 45 answers for you to mark and the public sets in stage 4 are the real test.
+- **The goal of 5% is not proven.** Our own answers reach it, but there are too few. The public answers miss it.
+- **Claude wrote the 33 answers and their verdicts**, about one small project. The 45 answers for you to mark are the real test.
 - **Order and roles are not checked by the program.** "At the end `protect` checks the user" can pass, although it runs first. So can `signUp` in the controller for `signUp` in the frontend, because both have the same name. This was the one wrong "stated" of the local model.
 - **Long quotes cost right verdicts.** If the AI quotes "it lowers the stock with takeStock and then saves the order" for the stock, the check sees the order as well and says "can't tell".
 - **Only facts are judged.** If you say something wrong that no fact is about, nobody notices. The result says so.
@@ -306,5 +345,5 @@ Your answers now leave your computer if you use an online service. You are asked
 
 ## What stage 4 still needs
 
-1. **A free Groq key.** The local model is too weak to grade answers. In the folder `analyzer`, `eval/key.ps1` asks for the key without showing it. It should never be pasted into a chat.
-2. **Your marks.** `uv run python eval/mark.py` shows 45 answers from 9 projects, one after the other. It saves after each one.
+1. **Your marks.** In the folder `analyzer`, `uv run python eval/mark.py` shows 45 answers from 9 projects, one after the other. It saves after each one.
+2. **The comparison.** `eval/key.ps1` asks for the Groq key without showing it, and `eval/measure.ps1` then measures only what is new. A key should never be pasted into a chat.

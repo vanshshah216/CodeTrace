@@ -7,7 +7,7 @@
 
 The AI never decides what is true. It must quote your words for each verdict, and the program checks the quote. When in doubt, the result is “can't tell” and never praise.
 
-**What is not finished:** no strong AI has been measured yet. That needs your free key and your marks for 45 answers. Section 10 says exactly what is known.
+**What is not proven:** that at most 5 in 100 praises are wrong. On our own answers about code, 0 of 23 were wrong. On public answers about school science, 6 of 16 were. Your marks for 45 answers are the next test. Section 10 has all numbers.
 </div>
 
 **How to use this guide.** Read sections 1 to 3 first. They hold the idea. Then read sections 4 to 9 with the code open beside you. Section 11 has questions an interviewer may ask you. Section 12 lists every function.
@@ -134,6 +134,8 @@ Four services speak the same format, so one client is enough for Groq, Gemini, O
 
 ::: code gateway.py | SERVICES | "groq" | "GROQ_API_KEY"
 
+**What the first real key showed.** All 68 tests with a fake service passed, and still the first real request failed: “it did not accept the key”. The key was fine. Groq blocks every program that sends the name Python uses by itself, before it looks at the key. Now CodeTrace says its name (`User-Agent`), and a blocked request (403) has another message than a wrong key (401). A fake service only does what its author expects. So one real request belongs to every connection with another system.
+
 Two details about safety are easy to miss:
 
 - `_NoRedirects` ([[gateway.py:_NoRedirects]]): if a service answers “please go to another address”, a normal client would send your key and code there. This one refuses.
@@ -217,19 +219,39 @@ So the check stops most invented praise, but not all of it: about 15% still gets
 
 `llama3.2:3b` runs on your computer without a key. It is too weak: only 11 of 54 verdicts were right on the other half. Simply looking for matching words reached 32 of 54, but more than a third of its praise was wrong.
 
+### A strong AI: Groq, gpt-oss-120b
+
+Measured on 29 December 2026. “Other half” means the answers that were never used for adjusting.
+
+| Our own answers about code, other half | With the program's check | The AI alone | Only words |
+|---|---|---|---|
+| “Stated” was wrong | **0 of 23** | 3 of 29 | 12 of 33 |
+| Right verdicts | 43 of 54 | 45 of 54 | 32 of 54 |
+
+The middle column is the reason for `check` in `grade.py`. The AI alone took “`listOrders` deletes old orders” as proof that it *reads* orders. The check saw another action and answered “can't tell”. It stopped all 3 cases of wrong praise and cost 3 right verdicts.
+
+| 40 public answers about school science, marked by people | Groq | Only words |
+|---|---|---|
+| “Stated” was wrong | **6 of 16** | 4 of 6 |
+| Right verdicts | 24 of 40 | 10 of 40 |
+
+This misses the limit by far. The program's check can't help here, because it needs names from code. So the AI alone is too generous, also with a strong model.
+
+**The weak spot are contradictions.** Only 3 of 7 were noticed in the other half. The user then reads “not in your answer” instead of “this is wrong”.
+
 ### What was set before measuring
 
 **When CodeTrace says “stated”, it may be wrong in at most 5 of 100 cases.** This limit was written down before any strong AI was tried, so that it can't be adjusted to the result.
 
 ### Not known yet
 
-- **No strong AI has been measured.** This needs your free Groq key. The program for it is ready: `eval/check_grading.py`.
+- **The limit of 5 in 100 is not proven.** 0 of 23 sounds perfect, but if 12 in 100 were wrong, such a result would still happen in 1 of 20 tests.
 - **Claude wrote the 33 answers and their verdicts.** Your marks for 45 answers about 9 real projects are the first judgement by a person. The program for it is `eval/mark.py`.
-- **Two public sets** with marks by people (SciEntsBank and Beetle) are downloaded and wait for the key. `eval/check_public.py` uses them.
+- **The rules stay as they are until your marks exist.** If they were repaired with today's mistakes, only a test that nobody has seen could prove the repair. Your 45 answers are the only ones about code that are left.
 - **Only facts are judged.** If you say something wrong that no fact is about, nobody notices.
 - **English only.** The word lists are English.
 
-Until these numbers exist, treat verdicts of an AI as a hint. The facts and their lines don't depend on it.
+So treat verdicts of an AI as a hint. The facts and their lines don't depend on it.
 
 ## 11. Questions you may be asked {: .new }
 

@@ -16,7 +16,7 @@ from pathlib import Path
 
 from codetrace.ai import permission
 from codetrace.analyze import open_workspace
-from codetrace.gateway import SERVICES, Gateway, GatewayError
+from codetrace.gateway import SERVICES, Gateway, GatewayError, Reply
 from codetrace.grade import CONTRADICTED, MISSING, STATED, UNCLEAR, check, grade, stems
 from codetrace.open_questions import OpenQuestion, build_open_questions
 
@@ -107,21 +107,31 @@ def agreed(service, text: str, removed: int) -> bool:
     return "yes" in sys.argv or permission(service, text, removed)
 
 
+class Listening(Gateway):
+    """Remembers what the AI itself said, before the program checked it."""
+
+    def ask(self, *args) -> Reply:
+        self.last = super().ask(*args)
+        return self.last
+
+
 def with_ai(service: str, which: str) -> collections.Counter:
-    gateway = Gateway(agreed, [SERVICES[service]])
-    table, simple = collections.Counter(), collections.Counter()
+    gateway = Listening(agreed, [SERVICES[service]])
+    table, alone, simple = collections.Counter(), collections.Counter(), collections.Counter()
     for question, answer, facts in cases(which):
         try:
             marks = grade(gateway, question, answer)
         except GatewayError as error:
             print(f"  {question.prompt[:60]}: {error}")
             continue
-        for mark, (verdict, _) in zip(marks, facts, strict=True):
+        said = {item["number"]: item["verdict"] for item in gateway.last.data["facts"]}
+        for number, (mark, (verdict, _)) in enumerate(zip(marks, facts, strict=True), 1):
             table[verdict, mark.verdict] += 1
+            alone[verdict, said.get(number, UNCLEAR)] += 1
             simple[verdict, by_words(answer, mark.fact)] += 1
             if mark.verdict != verdict:
                 print(f"  {verdict} -> {mark.verdict}: {mark.fact.text} | {mark.quote} | {mark.problem}", flush=True)
-    report((service, table), ("only words", simple))
+    report((service, table), (f"{service} without the program's check", alone), ("only words", simple))
     return table
 
 

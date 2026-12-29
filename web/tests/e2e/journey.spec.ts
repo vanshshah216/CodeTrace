@@ -163,6 +163,7 @@ test("without an AI, compare the answer yourself", async () => {
   await page.getByText("I said it").first().click();
   await page.getByRole("button", { name: "Save my marks" }).click();
   await expect(page.getByText(/by your own marks/)).toBeVisible();
+  await expect(page.getByText(/An AI compared them/)).toHaveCount(0);
 });
 
 test("set up an AI, and allow it for this project", async () => {
@@ -195,6 +196,7 @@ test("explain a request, answer the follow-ups, and read the marks", async () =>
   await page.getByRole("button", { name: "Reply" }).click();
   await page.getByRole("button", { name: "I don't know" }).click();
   await expect(page.getByText(/facts in your answer/)).toBeVisible();
+  await expect(page.getByText(/An AI compared them, so a verdict can be wrong/)).toBeVisible();
   await look(page, "20-marks");
   await page.getByRole("button", { name: "Explain this code to me" }).click();
   await expect(page.getByRole("heading", { name: "How this code works" })).toBeVisible();

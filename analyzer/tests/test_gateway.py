@@ -230,6 +230,25 @@ def test_only_blames_the_key_if_it_is_the_key(servers, tmp_path, waits, status, 
     assert len(servers[0].got) == (2 if message == "refused the request" else 1)
 
 
+def test_a_slow_error_text_holds_nothing_up(servers, tmp_path):
+    def slowly():
+        for _ in range(60):
+            time.sleep(0.1)
+            yield b"x"
+
+    servers[0].replies = [(400, {"Retry-After": "0"}, slowly()), (400, {}, slowly())]
+    started = time.monotonic()
+    with pytest.raises(GatewayError, match="refused the request"):
+        make(tmp_path, servers[0].service()).ask("Compare.", "code", FORM)
+    assert time.monotonic() - started < 3
+
+
+def test_a_broken_error_text_is_no_crash(servers, tmp_path, waits):
+    servers[0].replies = [(400, {"Transfer-Encoding": "chunked"}, b"no length\r\n")]
+    with pytest.raises(GatewayError, match="refused the request"):
+        make(tmp_path, servers[0].service()).ask("Compare.", "code", FORM)
+
+
 def test_stops_at_the_limit_of_requests(servers, tmp_path):
     limited = make(tmp_path, servers[0].service(), requests=3)
     servers[0].replies = [answer("no JSON")]

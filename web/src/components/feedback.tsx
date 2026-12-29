@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, CircleHelp, Flag, Minus, X } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { Button, Evidence, Loading, Notice, Rich } from "@/components/ui";
 import { api, message, useApi } from "@/lib/api";
@@ -141,6 +142,15 @@ export function Feedback({
       <p className="mt-1 text-soft">
         {said} of {marks.length} {opinion ? "points of a good answer" : "facts"} in your answer
         {answer.marked_by === "self" ? ", by your own marks" : ""}.
+        {answer.marked_by && answer.marked_by !== "self" && (
+          <>
+            {" "}
+            An AI compared them, so a verdict can be wrong. Check it yourself.{" "}
+            <Link href="/accuracy" className="text-link underline underline-offset-3">
+              How often is it wrong?
+            </Link>
+          </>
+        )}
       </p>
       <ul className="mt-3">
         {marks.map((mark, index) => (

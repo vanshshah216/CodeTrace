@@ -257,10 +257,18 @@ def _post(service: Service, body: bytes) -> tuple[int, float, bytes]:
                 wait = float(error.headers.get("retry-after", 3))
             except ValueError:  # a date
                 wait = LONGEST_WAIT + 1
-            wrong_key = error.code == 400 and b"valid API key" in error.read(5_000)  # how Gemini says it
+            wrong_key = error.code == 400 and b"valid API key" in _start(error)  # how Gemini says it
             return 401 if wrong_key else error.code, wait, b""
     except (OSError, http.client.HTTPException, ValueError):  # ValueError: a key with a line break in it
         return 0, 1, b""
+
+
+def _start(error: urllib.error.HTTPError) -> bytes:
+    """The first part of an error text. It is read once, so a slow service can't hold us up."""
+    try:
+        return error.read1(5_000)
+    except (OSError, http.client.HTTPException, ValueError):
+        return b""
 
 
 def _checked(schema: dict, value):
