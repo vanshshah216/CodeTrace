@@ -1,6 +1,7 @@
 """Does the AI judge answers like a person does? Uses two public sets of student answers that people have marked.
 
-uv run --with pyarrow python eval/check_public.py groq 40     40 answers, the same number of each mark. It asks before sending
+uv run --with pyarrow python eval/check_public.py groq 40     40 answers, the same number of each mark. It asks before sending,
+                                                               except with `yes` at the end
 
 SciEntsBank and Beetle (https://huggingface.co/datasets/nkazi/SciEntsBank, .../Beetle), CC BY 4.0, come from
 Dzikovska et al., SemEval-2013 Task 7. Put their files into eval/data/SciEntsBank and eval/data/Beetle.
@@ -12,9 +13,8 @@ import random
 import sys
 from pathlib import Path
 
-from check_grading import report
+from check_grading import agreed, report
 
-from codetrace.ai import permission
 from codetrace.gateway import SERVICES, Gateway, GatewayError
 from codetrace.grade import CONTRADICTED, FORM, MISSING, STATED, TASK, UNCLEAR, same, stems
 
@@ -36,14 +36,20 @@ def sample(number: int) -> list[tuple[str, dict]]:
     return chosen
 
 
+def request(row: dict) -> str:
+    return (
+        f"The question: {row['question']}\nThe facts:\n1. {row['reference_answer']}\n"
+        f"The student's answer, the only text to quote from:\n{row['student_answer']}"
+    )
+
+
 def main(service: str, number: int) -> None:
-    gateway = Gateway(permission, [SERVICES[service]])
+    gateway = Gateway(agreed, [SERVICES[service]])
     table, simple = collections.Counter(), collections.Counter()
     for name, row in sample(number):
         real, answer = MARKS[row["label"]], row["student_answer"]
-        text = f"The question: {row['question']}\nThe facts:\n1. {row['reference_answer']}\nThe student's answer, the only text to quote from:\n{answer}"
         try:
-            items = gateway.ask(TASK, text, FORM).data["facts"]
+            items = gateway.ask(TASK, request(row), FORM).data["facts"]
         except GatewayError as error:
             print(f"  {row['id']}: {error}")
             continue

@@ -4,6 +4,8 @@ python eval/check_grading.py              the program's own check, without an AI
 python eval/check_grading.py <folder>     the same check with the facts of real projects
 python eval/check_grading.py groq [dev]   the whole grading with this AI. It asks before sending
 python eval/check_grading.py groq human   the same with answers about real projects that a person marked with mark.py
+
+With `yes` at the end it doesn't ask. What is sent then: public projects, and answers written for this test. Nothing of the user.
 """
 
 import collections
@@ -101,8 +103,12 @@ def by_words(answer: str, fact) -> str:
     return STATED if len(wanted & stems(answer)) * 2 >= len(wanted) else MISSING
 
 
-def with_ai(service: str, which: str) -> None:
-    gateway = Gateway(permission, [SERVICES[service]])
+def agreed(service, text: str, removed: int) -> bool:
+    return "yes" in sys.argv or permission(service, text, removed)
+
+
+def with_ai(service: str, which: str) -> collections.Counter:
+    gateway = Gateway(agreed, [SERVICES[service]])
     table, simple = collections.Counter(), collections.Counter()
     for question, answer, facts in cases(which):
         try:
@@ -116,6 +122,7 @@ def with_ai(service: str, which: str) -> None:
             if mark.verdict != verdict:
                 print(f"  {verdict} -> {mark.verdict}: {mark.fact.text} | {mark.quote} | {mark.problem}", flush=True)
     report((service, table), ("only words", simple))
+    return table
 
 
 def report(*results: tuple[str, collections.Counter]) -> None:
