@@ -46,10 +46,11 @@ CHOICES = {
 class Fact:
     text: str
     evidence: list[Evidence]
-    kind: str = ""  # sends, guard, handler, helper, operation, protects, caller, used
+    kind: str = ""  # sends, guard, handler, helper, operation, protects, caller, used, point
     names: list[str] = field(default_factory=list)  # its functions, in the order of the text. For `protects` and `used`: the routes
     action: str = ""  # of an operation: read, write, delete, query
     target: str = ""  # of an operation: the model or table
+    hint: str = ""  # of a point, which no code proves: the question that leads to it
 
 
 @dataclass
@@ -64,7 +65,7 @@ class CodeLine:
 
 @dataclass
 class OpenQuestion:
-    kind: str  # request, change, choice
+    kind: str  # request, change, choice, technology, design, pitch
     level: int
     prompt: str
     topic: str  # what an explanation has to describe
@@ -175,8 +176,8 @@ class OpenBuilder:
                                 f"what {self.base.label(symbol)} does, and what its callers do with it", facts, [symbol, *callers],
                                 [symbol, *callers])
 
-    def choices(self) -> Iterator[OpenQuestion]:
-        """Why this technology? The code shows that it is used, but not why."""
+    def technologies(self) -> dict[str, dict[str, list[Evidence]]]:
+        """What the project uses, by purpose, with the lines that import it."""
         found: dict[str, dict[str, list[Evidence]]] = defaultdict(lambda: defaultdict(list))
         for path, facts in self.space.files.items():
             for used in facts.imports.values() if not is_test(path) else ():
@@ -184,7 +185,11 @@ class OpenBuilder:
                 if key:
                     name, purpose = CHOICES[key]
                     found[purpose][name].append(self.base.at(path, used.line))
-        for purpose, names in found.items():
+        return found
+
+    def choices(self) -> Iterator[OpenQuestion]:
+        """Why this technology? The code shows that it is used, but not why."""
+        for purpose, names in self.technologies().items():
             name, places = max(names.items(), key=lambda item: len(item[1]))
             question = self.question("choice", 3, f"Your project uses {name} for {purpose}. Why did you choose it, what else could you "
                                      "have used, and what is a drawback of your choice?", "", [], [], [f"{purpose}: {name}"])

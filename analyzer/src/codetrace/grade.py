@@ -19,6 +19,7 @@ from .quiz import plain
 STATED, CONTRADICTED, MISSING, UNCLEAR = "stated", "contradicted", "missing", "can't tell"
 MAX_ANSWER = 3_000  # characters
 MAX_QUOTE = 250
+OPINIONS = ("choice", "design", "pitch")  # no answer is wrong, but a good one covers certain points
 
 TASK = """The material holds a question, numbered facts about the student's project, and the student's answer to the question.
 Say for each fact what the student wrote about it. In `quote`, copy the few words of the student that show it, exactly as they are in the
@@ -78,7 +79,7 @@ def grade(gateway: Gateway, question: OpenQuestion, answer: str, facts: list[Fac
         return [Mark(fact) for fact in facts]
     if len(answer) > MAX_ANSWER:
         raise GatewayError(f"The answer is too long to grade. {MAX_ANSWER:,} characters are possible.")
-    reply = gateway.ask(CHOICE_TASK if question.kind == "choice" else TASK, material(question, answer, facts, asked), FORM)
+    reply = gateway.ask(CHOICE_TASK if question.kind in OPINIONS else TASK, material(question, answer, facts, asked), FORM)
     given: dict[int, list[dict]] = {}
     for item in reply.data["facts"]:
         given.setdefault(item["number"], []).append(item)
@@ -101,7 +102,7 @@ def expected(question: OpenQuestion) -> list[Fact]:
 
 
 def material(question: OpenQuestion, answer: str, facts: list[Fact], asked: str = "") -> str:
-    parts = [f"The question: {asked or question.prompt}", "The facts:" if question.kind != "choice" else "The points:"]
+    parts = [f"The question: {asked or question.prompt}", "The points:" if question.kind in OPINIONS else "The facts:"]
     for number, fact in enumerate(facts, 1):
         inside = f" Words in its code: {', '.join(sorted(purpose(fact, question)))}." if fact.kind == "guard" else ""
         parts.append(f"{number}. {fact.text}{inside}")
@@ -145,7 +146,9 @@ def check(verdict: str, quote: str, answer: str, fact: Fact, question: OpenQuest
         return UNCLEAR, "", "it quoted too much of your answer"
     if verdict == UNCLEAR:
         return UNCLEAR, quote, ""
-    if question.kind == "choice":
+    if question.kind in OPINIONS or fact.kind == "point":  # the code can't show these, so only the quote is checked
+        if verdict == CONTRADICTED and question.kind == "technology":
+            return CONTRADICTED, quote, ""
         new = stems(quote) - stems(question.prompt)
         return (STATED, quote, "") if verdict == STATED and new else (UNCLEAR, quote, "these words don't show it")
     problem = unfit(quote, fact, question, stated=verdict == STATED)
@@ -253,7 +256,7 @@ PLUMBING = stems("async await const let var function def return if else try catc
 
 # --- the next question ----------------------------------------------
 
-RANK = ["operation", "guard", "reason", "option", "drawback", "protects", "used", "helper", "handler", "caller", "sends"]  # what matters most
+RANK = ["operation", "guard", "point", "reason", "option", "drawback", "protects", "used", "helper", "handler", "caller", "sends"]  # what matters most
 
 
 def next_point(marks: list[Mark], done: list[Fact]) -> Mark | None:
@@ -270,7 +273,7 @@ def follow_up(mark: Mark, marks: list[Mark]) -> str:
         line = fact.evidence[-1] if fact.kind == "operation" else next((e for e in fact.evidence if name in e.text), fact.evidence[0])
         return f'You said: "{mark.quote}". Look at {line.path}:{line.line}:\n    {line.text}\nWhat does this line tell you?'
     known = any(m.verdict == STATED and (m.fact.kind, m.fact.action) == (fact.kind, fact.action) for m in marks)
-    hint = HINTS[fact.kind].format(first=fact.names[0] if fact.names else "", does=DOES.get(fact.action, "do"), more="else " if known else "")
+    hint = fact.hint or HINTS[fact.kind].format(first=fact.names[0] if fact.names else "", does=DOES.get(fact.action, "do"), more="else " if known else "")
     if mark.quote:
         return f'You said: "{mark.quote}". Can you be more precise? {hint}'
     return hint

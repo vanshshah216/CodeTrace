@@ -16,6 +16,7 @@ JS_APPS = {"express": True, "fastify": True, "Fastify": True, "Hono": True, "Rou
            "require().Router": False, "require:express": True, "require:fastify": True}
 ROOTS = {"FastAPI", "Flask"}  # an app needs no prefix; a router's prefix is unknown until it is mounted
 SPRING_MAPPINGS = {f"{m.title()}Mapping": m.upper() for m in ("get", "post", "put", "patch", "delete")}
+NO_ROUTE = "no matching route in this project"
 PATH_NAME = re.compile(r"(path|url|uri|endpoint|route|resource)$", re.IGNORECASE)
 
 Key = tuple[str, str]  # (scope id, variable name)
@@ -586,7 +587,7 @@ class Web:
             best = max((score for score, _ in scored), default=0)
             top = [r for score, r in scored if score == best]
             if not scored:
-                call.note = "calls an external service" if not local else "no matching route in this project"
+                call.note = "calls an external service" if not local else NO_ROUTE
             elif len(top) > 1:
                 call.note = "matches more than one route: " + ", ".join(r.id.removeprefix("route::") for r in top[:3])
             else:

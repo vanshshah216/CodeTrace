@@ -1,0 +1,351 @@
+{
+"Express": {
+ "what": "A small web framework for Node.js. A request goes through a list of functions, called middleware, until one of them sends the reply.",
+ "why": "It is simple, very common, and lets you decide the structure yourself.",
+ "cost": "It decides almost nothing for you: checking input, structure and error handling are your job.",
+ "instead": "Fastify, NestJS, Koa", "docs": "https://expressjs.com",
+ "ask": [
+  ["What is middleware in Express, and why does its order matter?",
+   ["Middleware is a function that gets the request, the response and `next`.", "What does a middleware function receive?"],
+   ["It either sends the reply or calls `next()`, otherwise the request hangs.", "What happens if it does neither?"],
+   ["Middleware runs in the order in which it was added, so a check has to come before the routes it protects.", "What if a login check is added after the routes?"]],
+  ["What happens in Express when a handler throws an error?",
+   ["Errors go to an error handler, a middleware with four parameters.", "How does Express know that a function handles errors?"],
+   ["Express 4 does not catch errors of `async` handlers. They need `try/catch` or a wrapper. Express 5 does catch them.", "What about an error after an `await`?"],
+   ["The reply should not show internal details such as the stack trace.", "What should the user get to see?"]]]
+},
+"FastAPI": {
+ "what": "A Python web framework for APIs. It reads the types of your function parameters to check the input and to write the documentation.",
+ "why": "Less code for checking input, automatic documentation, and support for `async`.",
+ "cost": "Only the API is covered. Accounts, an admin page and database access come from other packages.",
+ "instead": "Flask, Django REST Framework", "docs": "https://fastapi.tiangolo.com",
+ "ask": [
+  ["What does `Depends` do in FastAPI, and what do you use it for?",
+   ["FastAPI calls the given function before the handler and passes its result on.", "When does the function inside `Depends` run?"],
+   ["It suits things many routes need, such as a database session or the logged-in user.", "What do several of your routes need?"],
+   ["If the dependency raises an error, the handler never runs, so it can protect a route.", "What happens when it raises an error?"]],
+  ["When should a FastAPI handler be `async def`, and when just `def`?",
+   ["`async def` runs on the event loop, so slow work without `await` blocks all other requests.", "What does a slow call without `await` do to the others?"],
+   ["A plain `def` handler runs in a pool of threads, so blocking code is fine there.", "Where does FastAPI run a normal function?"],
+   ["`async` helps with waiting, for example for the database. It does not make calculations faster.", "Does it help with heavy calculations?"]]]
+},
+"Flask": {
+ "what": "A small Python web framework. It maps addresses to functions and leaves everything else to extensions.",
+ "why": "Easy to start with, and you add only what you need.",
+ "cost": "Larger projects need discipline and many extensions, and input is not checked by itself.",
+ "instead": "FastAPI, Django", "docs": "https://flask.palletsprojects.com",
+ "ask": [
+  ["What are blueprints in Flask good for?",
+   ["A blueprint groups routes that belong together, so they can live in their own file.", "How do you split a large app into files?"],
+   ["It only becomes active when it is registered on the app.", "What has to happen before its routes work?"],
+   ["A prefix can be set for all of its routes at once.", "How do all its routes get `/admin` in front?"]],
+  ["Where does Flask keep the data in `session`, and what follows from that?",
+   ["By default it is in a cookie in the browser, not on the server.", "Is it stored on the server?"],
+   ["The cookie is signed with the secret key, so a user can't change it unnoticed.", "Can a user change it?"],
+   ["It is not encrypted, so nothing secret belongs in it.", "Can a user read it?"]]]
+},
+"Django": {
+ "what": "A complete Python web framework with database access, accounts, forms and an admin page.",
+ "why": "Much is ready and well tested, above all accounts and protection against common attacks.",
+ "cost": "Heavy for a small API, and you have to follow its structure.",
+ "instead": "Flask, FastAPI", "docs": "https://docs.djangoproject.com",
+ "ask": [
+  ["What is the N+1 problem in Django's ORM, and how do you solve it?",
+   ["One query loads a list, and then one more query runs for each item of it.", "How many queries does a loop over related objects cause?"],
+   ["`select_related` loads single related objects with a join.", "How do you load a foreign key at once?"],
+   ["`prefetch_related` loads lists of related objects with a second query.", "And when each object has many related ones?"]],
+  ["What are migrations in Django, and why do you commit them?",
+   ["A migration describes a change of the database tables as code.", "What is inside such a file?"],
+   ["Everyone, also the server, gets the same tables by running them in order.", "How do the tables on the server get changed?"],
+   ["A migration that deletes a column can lose data or break the old version of the code that is still running.", "When is a migration dangerous?"]]]
+},
+"Spring": {
+ "what": "The usual Java framework for servers. It creates your classes, passes them the objects they need, and maps addresses to methods.",
+ "why": "Mature, with ready parts for security, data and testing, and widely used in companies.",
+ "cost": "A lot happens behind the scenes, it starts slowly and needs more memory than small frameworks.",
+ "instead": "Quarkus, Micronaut", "docs": "https://spring.io/projects/spring-boot",
+ "ask": [
+  ["What is dependency injection in Spring, and what is it good for?",
+   ["Spring creates the objects and passes them in. The class does not use `new` for them.", "Who creates your service object?"],
+   ["In a test, a fake object can be passed in instead.", "How does it help with tests?"],
+   ["By default there is one shared object of each bean, so it must not keep data of a single user in its fields.", "How many objects of a service exist?"]],
+  ["What does `@Transactional` do, and when does it not work?",
+   ["All database changes of the method succeed together or are undone together.", "What happens if the second of two changes fails?"],
+   ["By default only unchecked exceptions undo the changes.", "Does every exception undo them?"],
+   ["A call from inside the same class goes past it, because the transaction is started by a proxy around the object.", "What if a method calls its neighbour in the same class?"]]]
+},
+"Next.js": {
+ "what": "A framework around React that also runs on the server: it maps files to pages and can build the HTML there.",
+ "why": "Pages show content early, search engines can read them, and frontend and API can live in one project.",
+ "cost": "It is less obvious which code runs where, and its caching has to be understood.",
+ "instead": "React with Vite, Remix, SvelteKit", "docs": "https://nextjs.org/docs",
+ "ask": [
+  ["What is the difference between a server component and a client component?",
+   ["A server component runs only on the server, and its code is not sent to the browser.", "Which of them does the browser download?"],
+   ["State, effects and click handlers need a client component, marked with `\"use client\"`.", "Where can you use `useState`?"],
+   ["Keys and database access belong only in server code.", "Where may a secret key be used?"]],
+  ["What are the ways of rendering a page in Next.js, and when do you use which?",
+   ["Static pages are built once and are the fastest.", "What suits a page that is the same for everybody?"],
+   ["Dynamic pages are built for each request, for example because they show data of one user.", "What suits a page behind a login?"],
+   ["A static page can be renewed after some time or on demand.", "What if a static page gets outdated?"]]]
+},
+"React": {
+ "what": "A library for user interfaces. You describe how the page looks for the current state, and React updates the page when the state changes.",
+ "why": "Parts can be reused, the page always follows from the data, and there are many ready components.",
+ "cost": "It only covers the interface. Routing, data loading and structure need more packages or a framework.",
+ "instead": "Vue, Svelte, Angular", "docs": "https://react.dev",
+ "ask": [
+  ["When does a React component render again, and what does that cost?",
+   ["It renders again when its state changes, or when its parent renders.", "What can cause a new render?"],
+   ["React compares the result with the previous one and changes only what differs on the page.", "Is the whole page rebuilt?"],
+   ["State must be replaced, not changed in place, otherwise React does not notice.", "What if you push into an array in the state?"]],
+  ["What is `useEffect` for, and which mistakes are common?",
+   ["It connects a component with something outside React, such as a request or a timer.", "Which work belongs in an effect?"],
+   ["It runs again when a value in its list of dependencies changes. A missing one leads to old values.", "What does the list at its end do?"],
+   ["It can return a function that cleans up, for example to stop a timer or an outdated request.", "What happens when the component disappears?"]]]
+},
+"Redux": {
+ "what": "A store for shared data in the browser. Components send actions, and reducers calculate the next state from them.",
+ "why": "One place for shared data, and every change can be followed.",
+ "cost": "More code and more ideas to learn. Small projects often don't need it.",
+ "instead": "Zustand, React context, TanStack Query for server data", "docs": "https://redux.js.org",
+ "ask": [
+  ["How does a change travel through Redux?",
+   ["A component dispatches an action that describes what happened.", "What does a component send?"],
+   ["A reducer calculates the new state from the old state and the action.", "Who calculates the new state?"],
+   ["Reducers have no side effects. Requests happen in middleware such as a thunk.", "Where do requests to the server belong?"]],
+  ["Which data belongs in Redux, and which doesn't?",
+   ["Data that many distant components need, such as the cart or the logged-in user.", "What do many components need?"],
+   ["State of one component, such as the text in a field, stays in that component.", "Where does the text of an input field belong?"],
+   ["Data from the server is a copy that can become outdated, so it needs loading, error and refresh.", "What is special about data from the server?"]]]
+},
+"Zustand": {
+ "what": "A small store for shared data in React. Components read from it with a hook.",
+ "why": "Very little code, no wrapper around the app, and components render only when their part changes.",
+ "cost": "It gives few rules, so large stores can become messy.",
+ "instead": "Redux Toolkit, React context, Jotai", "docs": "https://zustand.docs.pmnd.rs",
+ "ask": [
+  ["Why use Zustand instead of React context for shared data?",
+   ["When a context value changes, every component that uses the context renders again.", "What renders again when a context changes?"],
+   ["In Zustand a component picks the part it needs and renders only when that part changes.", "How does a component avoid needless renders?"],
+   ["It needs no provider around the app.", "What has to wrap the app with context?"]],
+  ["What happens to the data in a Zustand store when the page is reloaded?",
+   ["It is lost, because it is only in the memory of the page.", "Where is the data kept?"],
+   ["It can be saved in the browser with the `persist` middleware.", "How could it survive a reload?"],
+   ["Every script on the page can read the browser's storage, so secrets don't belong there.", "What should not be saved there?"]]]
+},
+"MongoDB with Mongoose": {
+ "what": "MongoDB stores documents that look like JSON. Mongoose adds schemas, checks and models for them in Node.js.",
+ "why": "Quick to start, a document can hold nested data, and Mongoose still gives it a fixed form.",
+ "cost": "Relations are weaker than in SQL. The database itself does not make sure that a reference points to something.",
+ "instead": "PostgreSQL with Prisma, or the MongoDB driver alone", "docs": "https://mongoosejs.com/docs",
+ "ask": [
+  ["When do you put data inside a document in MongoDB, and when do you store a reference?",
+   ["Put it inside if it is always read together and stays small.", "When is one single read enough?"],
+   ["Use a reference if it grows without limit or is shared by many documents.", "What if a post gets a million comments?"],
+   ["`populate` follows references with additional queries.", "What does `populate` do in the background?"]],
+  ["Does MongoDB guarantee that two changes happen together?",
+   ["A change of a single document is always complete or does not happen.", "What about a change of one document?"],
+   ["Changes of several documents need a transaction, and that needs a replica set.", "And what if two collections are changed?"],
+   ["Operators such as `$inc` change a value safely, while reading, calculating and saving can lose an update.", "How do you lower a stock safely?"]]]
+},
+"MongoDB": {
+ "what": "A database that stores documents that look like JSON, without fixed tables.",
+ "why": "Quick to start, and nested data needs no joins.",
+ "cost": "Relations are weaker than in SQL, and the form of the data is mostly up to your code.",
+ "instead": "PostgreSQL, MySQL", "docs": "https://www.mongodb.com/docs",
+ "ask": [
+  ["What does an index do in MongoDB, and what does it cost?",
+   ["Without an index, MongoDB reads every document of the collection.", "How is a document found without one?"],
+   ["An index is a sorted structure that leads directly to the matching documents.", "Why is it faster?"],
+   ["Every write has to update the indexes too, and they need memory.", "Why not put an index on everything?"]],
+  ["When is MongoDB the wrong choice?",
+   ["When data has many relations that must always fit together.", "What about many relations?"],
+   ["When changes in several places have to succeed together very often.", "What about many changes that belong together?"],
+   ["PostgreSQL can store JSON too, so flexible fields alone are no reason.", "Can SQL databases store JSON?"]]]
+},
+"PostgreSQL": {
+ "what": "A relational database: data in tables, connected by keys and read with SQL.",
+ "why": "Strong guarantees, powerful queries, free, and it can also store JSON.",
+ "cost": "Tables have to be planned and changed with migrations, and writing on several servers at once is hard.",
+ "instead": "MySQL, SQLite, MongoDB", "docs": "https://www.postgresql.org/docs",
+ "ask": [
+  ["What does a transaction guarantee?",
+   ["All its changes are saved, or none of them.", "What if the server stops halfway?"],
+   ["Others don't see the changes before the commit.", "What do other connections see in the meantime?"],
+   ["Two transactions can still disturb each other at the default level, so a row lock or an atomic update may be needed.", "Can two transactions both read the old stock?"]],
+  ["How do you prevent SQL injection?",
+   ["Values are passed as parameters, never put into the SQL text.", "How do you pass a value from the user?"],
+   ["An ORM does this by itself, but raw SQL inside an ORM is still at risk.", "Is an ORM always safe?"],
+   ["The database user should have only the rights that it needs.", "How do you limit the damage?"]]]
+},
+"SQLite": {
+ "what": "A database in a single file, used as a library inside the program.",
+ "why": "Nothing to install or run. Good for small projects, tests and apps on a device.",
+ "cost": "Only one write at a time, and several servers can't share the file well.",
+ "instead": "PostgreSQL, MySQL", "docs": "https://www.sqlite.org/docs.html",
+ "ask": [
+  ["When does a project outgrow SQLite?",
+   ["When many users write at once, because only one write can run at a time.", "How many writes can run at the same time?"],
+   ["When the server runs on several machines that need the same data.", "What if you need a second server?"],
+   ["On many free hosts the disk is wiped at every restart, and the file is gone.", "What happens to the file when the host restarts?"]],
+  ["What is different when you move from SQLite to PostgreSQL?",
+   ["SQLite is relaxed about types, PostgreSQL refuses a text in a number column.", "How strict is SQLite about types?"],
+   ["PostgreSQL is a server of its own, with a connection, users and passwords.", "How does the program reach the data?"],
+   ["SQLite checks foreign keys only when this is switched on.", "Does SQLite check foreign keys by default?"]]]
+},
+"SQLAlchemy": {
+ "what": "The usual way to use SQL databases from Python: classes stand for tables, and it writes the SQL.",
+ "why": "Works with many databases, protects against SQL injection, and complex queries stay possible.",
+ "cost": "It takes time to learn, and it can hide how many queries really run.",
+ "instead": "Django ORM, Peewee, plain SQL", "docs": "https://docs.sqlalchemy.org",
+ "ask": [
+  ["What is a session in SQLAlchemy?",
+   ["It keeps track of loaded and changed objects and belongs to one transaction.", "What does it remember?"],
+   ["Changes are only permanent after `commit`.", "When are changes saved for good?"],
+   ["Each request should have its own session, because it must not be shared between threads.", "Can all requests share one session?"]],
+  ["What does lazy loading do, and when is it a problem?",
+   ["Related objects are only loaded when they are used for the first time.", "When does the query for related objects run?"],
+   ["In a loop this causes one more query per object, the N+1 problem.", "What happens in a loop?"],
+   ["`selectinload` or `joinedload` loads them in advance.", "How do you load them at once?"]]]
+},
+"Prisma": {
+ "what": "Database access for TypeScript. It creates a client with exact types from one schema file.",
+ "why": "Wrong field names are found while writing the code, and migrations come from the schema.",
+ "cost": "A step that creates the client is needed, and special queries may need raw SQL.",
+ "instead": "Drizzle, TypeORM, Sequelize", "docs": "https://www.prisma.io/docs",
+ "ask": [
+  ["What is the Prisma schema used for?",
+   ["It describes tables, fields and relations in one place.", "What is written in it?"],
+   ["The client with its types is created from it, so it has to be created again after a change.", "Where do the types come from?"],
+   ["Migrations, the SQL for changing the tables, are made from it.", "How do the tables get changed?"]],
+  ["Why can a serverless app run out of database connections with Prisma?",
+   ["Every running copy opens its own connections.", "How many connections do 50 copies open?"],
+   ["PostgreSQL allows only a limited number of connections.", "How many connections can the database take?"],
+   ["One shared client per copy, and a connection pooler in front of the database, solve it.", "What can stand between them?"]]]
+},
+"Sequelize": {
+ "what": "Database access for Node.js: models stand for SQL tables.",
+ "why": "Mature, works with several SQL databases, and relations are described in code.",
+ "cost": "Weaker TypeScript support than newer tools, and it can hide costly queries.",
+ "instead": "Prisma, Drizzle, TypeORM", "docs": "https://sequelize.org/docs",
+ "ask": [
+  ["What is the difference between `sync()` and migrations in Sequelize?",
+   ["`sync()` creates missing tables from the models.", "What does `sync()` do?"],
+   ["With `force: true` it deletes the tables first, including the data.", "What does `force` do?"],
+   ["Migrations are steps that can be reviewed, repeated and undone, so they belong on a real server.", "Which one do you use on a real server?"]],
+  ["How do you load related data in Sequelize?",
+   ["With `include`, which joins the related model.", "Which option loads the orders of a user?"],
+   ["The relation has to be declared first, for example with `hasMany` and `belongsTo`.", "What has to be declared before?"],
+   ["Loading in a loop causes one query per item.", "What if you load them inside a loop?"]]]
+},
+"Spring Data": {
+ "what": "Creates database access from interfaces. A method name such as `findByEmail` becomes a query.",
+ "why": "Almost no code for the usual queries, with pages and sorting included.",
+ "cost": "Long method names, and it is easy to miss which queries really run.",
+ "instead": "Plain JPA, jOOQ, MyBatis", "docs": "https://spring.io/projects/spring-data",
+ "ask": [
+  ["How does a Spring Data repository work without your code?",
+   ["You write only an interface, and Spring creates the object behind it at the start.", "Who writes the class behind the interface?"],
+   ["The query comes from the method name, or from `@Query`.", "How does it know the query?"],
+   ["A wrong field name in a method is found when the application starts.", "When do you notice a wrong name?"]],
+  ["What is the difference between `LAZY` and `EAGER` loading in JPA?",
+   ["`LAZY` loads related data only when it is used.", "When does `LAZY` load?"],
+   ["`EAGER` always loads it, even if nobody needs it.", "What does `EAGER` cost?"],
+   ["Using lazy data after the session is closed gives a `LazyInitializationException`.", "What if the session is already closed?"]]]
+},
+"Supabase": {
+ "what": "A hosted PostgreSQL with accounts, files and an API that the browser can call directly.",
+ "why": "A backend within minutes, and still a normal PostgreSQL inside.",
+ "cost": "The rules in the database become your only protection, and you depend on one provider.",
+ "instead": "Firebase, your own API with PostgreSQL", "docs": "https://supabase.com/docs",
+ "ask": [
+  ["The browser talks directly to your Supabase database. What protects the data?",
+   ["Row level security: rules in the database decide which rows a user may read or change.", "Who decides which rows a user can see?"],
+   ["Without these rules, a table can be open to everybody who has the public key.", "What if the rules are missing?"],
+   ["The public key is meant to be seen. The service key goes past all rules and must stay on a server.", "Which key must never reach the browser?"]],
+  ["What do you give up with a hosted backend?",
+   ["You depend on the prices, limits and faults of one provider.", "What if the provider has a fault?"],
+   ["Logic that must not be changed by the user needs a function on the server or in the database.", "Where do you put logic that users must not change?"],
+   ["The data is a normal PostgreSQL, so moving away is possible.", "How could you move away?"]]]
+},
+"JSON Web Tokens": {
+ "what": "A signed text that says who the user is. The server checks the signature instead of looking up a session.",
+ "why": "No lookup in a database for each request, and other services can check it too.",
+ "cost": "A token stays valid until it expires, even after logging out, unless you keep a list.",
+ "instead": "Sessions in a database or in Redis", "docs": "https://datatracker.ietf.org/doc/html/rfc7519",
+ "ask": [
+  ["What is inside a JSON Web Token, and what does the signature protect?",
+   ["It has three parts: header, content and signature.", "Which parts does it have?"],
+   ["The content is only encoded, not encrypted, so anybody can read it.", "Can the user read what is inside?"],
+   ["The signature shows that nobody changed it, because only the server knows the secret key.", "What if someone changes the user id in it?"]],
+  ["A user logs out, but somebody copied their token before. What happens, and what can you do?",
+   ["The token still works until it expires.", "Does logging out make the token invalid?"],
+   ["Short lifetimes with a refresh token keep the damage small.", "How do you keep the time short?"],
+   ["A list of blocked tokens, or a version number at the user, can end it at once.", "How could you block it immediately?"]],
+  ["Where should the browser keep the token?",
+   ["Every script on the page can read `localStorage`, so injected code (XSS) can steal the token.", "Who can read `localStorage`?"],
+   ["A cookie with `HttpOnly` can't be read by scripts.", "What can't scripts read?"],
+   ["Cookies are sent by themselves, so they need protection against CSRF, such as `SameSite`.", "Which new risk do cookies bring?"]]]
+},
+"server sessions": {
+ "what": "The server keeps the login, and the browser only holds a cookie with a random number.",
+ "why": "Logging out works at once, and nothing about the user is stored in the browser.",
+ "cost": "Every request needs a lookup, and several servers need a shared store.",
+ "instead": "JSON Web Tokens", "docs": "https://expressjs.com/en/resources/middleware/session.html",
+ "ask": [
+  ["Where are the sessions stored, and what happens with two servers?",
+   ["The default store is the memory of the process, so everything is lost at a restart.", "What happens at a restart?"],
+   ["Two servers don't know each other's sessions, so they need a shared store such as Redis or the database.", "What if the next request reaches the other server?"],
+   ["The browser holds only the number of the session, signed or random.", "What does the browser hold?"]],
+  ["Which settings should a session cookie have?",
+   ["`HttpOnly`, so that scripts can't read it.", "How do you keep scripts away from it?"],
+   ["`Secure`, so that it is only sent over HTTPS.", "How do you keep it off open connections?"],
+   ["`SameSite`, so that other websites can't use it.", "What stops another website from using it?"]]]
+},
+"Flask-Login": {
+ "what": "An extension that remembers the logged-in user in the session and protects pages.",
+ "why": "Little code: `login_user`, `logout_user` and `@login_required`.",
+ "cost": "It only remembers who is logged in. Checking passwords and rights is up to you.",
+ "instead": "Flask-Security, Authlib", "docs": "https://flask-login.readthedocs.io",
+ "ask": [
+  ["What does Flask-Login do for you, and what doesn't it do?",
+   ["It keeps the id of the user in the session and loads the user for each request.", "What is stored in the session?"],
+   ["It does not check the password. Your own code does that before `login_user`.", "Who checks the password?"],
+   ["It does not know roles or rights. `@login_required` only asks whether someone is logged in.", "Does `@login_required` stop a normal user from admin pages?"]],
+  ["How does Flask-Login find the user at the next request?",
+   ["Your function marked with `user_loader` gets the id and returns the user.", "Which function of yours does it call?"],
+   ["This usually costs one database query per request.", "What does it cost per request?"],
+   ["If the function returns `None`, the user counts as logged out.", "What if the user was deleted?"]]]
+},
+"bcrypt": {
+ "what": "A slow, one-way function for storing passwords. It adds random data, the salt, by itself.",
+ "why": "A stolen database does not reveal the passwords, and trying many passwords takes long.",
+ "cost": "Each login costs computing time, and only the first 72 bytes of a password count.",
+ "instead": "Argon2id, scrypt", "docs": "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
+ "ask": [
+  ["Why bcrypt and not SHA-256 for passwords?",
+   ["SHA-256 is fast, so an attacker can try billions of passwords per second.", "Why is a fast function bad here?"],
+   ["bcrypt is slow on purpose, and its cost can be raised as computers get faster.", "What does the cost number do?"],
+   ["It is a one-way function. At login the typed password is hashed again and compared.", "How do you check a password if you can't read it?"]],
+  ["What is a salt, and where is it stored?",
+   ["Random data that is mixed into each password before hashing.", "What is mixed in?"],
+   ["Two users with the same password get different hashes, so ready-made tables are useless.", "What if two users have the same password?"],
+   ["It is not secret. bcrypt stores it inside the hash.", "Do you have to store it yourself?"]]]
+},
+"Passlib": {
+ "what": "A Python library that offers many password functions behind one interface.",
+ "why": "The method can be changed later, and old hashes can be renewed at the next login.",
+ "cost": "It is hardly maintained any more, which can cause trouble with new versions of bcrypt.",
+ "instead": "argon2-cffi, bcrypt, pwdlib", "docs": "https://passlib.readthedocs.io",
+ "ask": [
+  ["How does Passlib check a password at login?",
+   ["It reads the method and the salt from the stored hash.", "How does it know which method was used?"],
+   ["It hashes the typed password in the same way and compares both.", "What does it do with the typed password?"],
+   ["The comparison takes the same time for every wrong password, so the time reveals nothing.", "Why not compare with `==`?"]],
+  ["How do you move from an old password method to a better one?",
+   ["The old hashes can't be converted, because nobody knows the passwords.", "Can you convert the old hashes?"],
+   ["At the next login the typed password is known, so it can be hashed with the new method.", "When do you know the password again?"],
+   ["Accounts that never log in keep the old hash until the password is reset.", "What about users who never come back?"]]]
+}
+}

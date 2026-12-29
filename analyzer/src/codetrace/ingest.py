@@ -132,13 +132,17 @@ class _GitHubOnly(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(request, response, code, message, headers, url)
 
 
-def download_github(url: str, destination: Path, limits: Limits = Limits()) -> None:
-    """Put the latest version in `destination/repo`. It arrives as a ZIP, so the ZIP checks protect it too."""
+def github_archive(url: str) -> tuple[str, str]:
+    """The name of a repository and the address of its latest version as a ZIP."""
     match = GITHUB_URL.fullmatch(url.strip())
     if not match or not match.group(2).strip("."):
         raise IngestError("Only links like https://github.com/owner/repo are supported.")
-    clean = f"https://github.com/{match.group(1)}/{match.group(2)}/archive/HEAD.zip"
-    archive, unpacked = destination / "download.zip", destination / "unpacked"
+    return match.group(2), f"https://github.com/{match.group(1)}/{match.group(2)}/archive/HEAD.zip"
+
+
+def fetch_github(url: str, archive: Path, limits: Limits = Limits()) -> None:
+    """Save the latest version as a ZIP, without opening it."""
+    clean = github_archive(url)[1]
     deadline, size = time.monotonic() + limits.download_seconds, 0
     try:
         opener = urllib.request.build_opener(_GitHubOnly)
@@ -152,6 +156,12 @@ def download_github(url: str, destination: Path, limits: Limits = Limits()) -> N
                 out.write(chunk)
     except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
         raise IngestError("Couldn't download this repository. Check that it exists and is public.") from error
+
+
+def download_github(url: str, destination: Path, limits: Limits = Limits()) -> None:
+    """Put the latest version in `destination/repo`. It arrives as a ZIP, so the ZIP checks protect it too."""
+    archive, unpacked = destination / "download.zip", destination / "unpacked"
+    fetch_github(url, archive, limits)
     unpacked.mkdir()
     extract_zip(archive, unpacked, limits)
     archive.unlink()
