@@ -58,7 +58,7 @@ flowchart LR
 |---|---|---|
 | **M1. Analyzer** (built, [results](03-analyzer-accuracy.md)) | Repo in, verified graph and flows out | Accuracy measured on real projects against independent references |
 | **M2. Computed questions** (built, [results](04-question-accuracy.md)) | Questions and keys from the graph, plus break-it drills. No AI | Keys hand-checked on 3 projects with no wrong key |
-| **M3. AI gateway and grading** (built, [design](06-milestone-3-design.md)) | Cited explanations, follow-ups, yes/no grading, disputes | Measured with Groq: good on our own answers about code, too generous on public answers about science. **Open:** 45 answers about code marked by a person |
+| **M3. AI gateway and grading** (built, [design](06-milestone-3-design.md)) | Cited explanations, follow-ups, yes/no grading, disputes | Measured with Groq: good on our own answers about code, too generous on public answers about science. **Skipped for now:** 45 answers about code marked by a person |
 | **M4. API, database, worker** (built, [design](07-platform-design.md)) | Projects, sessions and progress stored | Failed jobs recover; users can't see each other's data |
 | **M5. Web app** (built) | Import, project map, quiz, interview, coverage, planner | **Open:** 5 real students complete a session |
 | **M6. Hardening and launch** (built, [operations](08-operations.md)) | Security, load tests, monitoring, deployment | Load test and security check pass, all containers run together. **Open:** a real server on the internet |

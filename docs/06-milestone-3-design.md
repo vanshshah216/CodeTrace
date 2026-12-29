@@ -345,5 +345,7 @@ Your answers now leave your computer if you use an online service. You are asked
 
 ## What stage 4 still needs
 
+Skipped for now, a decision of 29 December 2026. Until it is done, the goal of 5% stays unproven, and the accuracy page says "Not measured yet".
+
 1. **Your marks.** In the folder `analyzer`, `uv run python eval/mark.py` shows 45 answers from 9 projects, one after the other. It saves after each one.
 2. **The comparison.** `eval/key.ps1` asks for the Groq key without showing it, and `eval/measure.ps1` then measures only what is new. A key should never be pasted into a chat.
