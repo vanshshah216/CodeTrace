@@ -68,10 +68,10 @@ uv run codetrace ai forget
 
 The first lists the services and what each does with your text. `preview` shows a file the way an AI would get it, with secrets removed, and sends nothing. `test` sends a small built-in example after asking you. `disputes` shows the verdicts you disagreed with. `forget` deletes them and all saved replies.
 
-An online service needs a free key that you create on its website. This asks for it in the terminal window and keeps it until you close that window. Unlike a key typed into a command, it doesn't end up in the command history:
+An online service needs a free key that you create on its website. This asks for it in the terminal window, shows only stars, and keeps it until you close that window. Unlike a key typed into a command, it doesn't end up in the command history:
 
 ```powershell
-$env:GROQ_API_KEY = Read-Host "Groq key"
+$env:GROQ_API_KEY = [Net.NetworkCredential]::new("", (Read-Host "Groq key" -AsSecureString)).Password
 ```
 
 ### Example of the map

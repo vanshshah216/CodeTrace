@@ -1,0 +1,227 @@
+[
+ {
+  "project": "bradtraversy_proshop_mern",
+  "find": "`GET /api/orders`?",
+  "answer": "This is the admin screen. listOrders in the redux actions calls the API with the token. On the server protect decodes the token and admin checks the isAdmin flag. Then getOrders loads all orders from Mongo and sends them back."
+ },
+ {
+  "project": "bradtraversy_proshop_mern",
+  "find": "`GET /api/orders`?",
+  "answer": "any logged in user can open the order list, the controller just returns every order in the collection"
+ },
+ {
+  "project": "bradtraversy_proshop_mern",
+  "find": "`GET /api/orders/myorders`",
+  "answer": "the profile page asks for the orders of the current user. the middleware first looks who is logged in, then the controller finds all orders with that user id"
+ },
+ {
+  "project": "bradtraversy_proshop_mern",
+  "find": "`PUT /api/orders/:id/pay`",
+  "answer": "After PayPal says ok the frontend calls payOrder. The server checks the login, updateOrderToPaid finds the order, sets isPaid and paidAt and saves it again."
+ },
+ {
+  "project": "bradtraversy_proshop_mern",
+  "find": "`PUT /api/orders/:id/pay`",
+  "answer": "It creates a new order that is marked as paid. You need to be logged in for it."
+ },
+ {
+  "project": "bradtraversy_proshop_mern",
+  "find": "`PUT /api/orders/:id/pay`",
+  "answer": "payOrder sends a put request and the backend marks the order as paid. I don't remember if there is a login check"
+ },
+ {
+  "project": "bradtraversy_proshop_mern",
+  "find": "`GET /api/products`?",
+  "answer": "The home page loads the products. No login is needed. getProducts searches with the keyword and returns one page of products from the database."
+ },
+ {
+  "project": "bradtraversy_proshop_mern",
+  "find": "`GET /api/users`?",
+  "answer": "listUsers sends it, then protect and admin run, so only admins get the list. getUsers returns all the users."
+ },
+ {
+  "project": "miguelgrinberg_flasky",
+  "find": "`POST /auth/reset`",
+  "answer": "The user types in an email. password_reset_request looks for a user with this address and sends a mail with a token if there is one."
+ },
+ {
+  "project": "miguelgrinberg_flasky",
+  "find": "`POST /auth/reset`",
+  "answer": "password_reset_request changes the password in the user table and logs the person in"
+ },
+ {
+  "project": "miguelgrinberg_flasky",
+  "find": "`POST /edit-profile/<int:id>`",
+  "answer": "Only administrators may do this, admin_required makes sure of it. The function edit_profile_admin loads the user by id and also the role that was picked in the form, then it copies the form fields into the user."
+ },
+ {
+  "project": "miguelgrinberg_flasky",
+  "find": "`POST /edit-profile/<int:id>`",
+  "answer": "everybody can edit his own profile here, the form data is written into the users table"
+ },
+ {
+  "project": "miguelgrinberg_flasky",
+  "find": "`GET /followers/<username>`",
+  "answer": "It shows a page with the followers. First the user with that name is searched in the db, if he doesnt exist you are sent back to the start page."
+ },
+ {
+  "project": "hagopj13_node-express-boilerplate",
+  "find": "`POST /v1/auth/register`",
+  "answer": "register first makes the user through the user service, which saves it with a hashed password. After that generateAuthTokens makes an access token and a refresh token, and the refresh token is saved in the db."
+ },
+ {
+  "project": "hagopj13_node-express-boilerplate",
+  "find": "`POST /v1/auth/register`",
+  "answer": "The register controller creates the account and gives back a JWT. The tokens are only signed, nothing about them is stored in the database."
+ },
+ {
+  "project": "hagopj13_node-express-boilerplate",
+  "find": "`POST /v1/auth/refresh-tokens`",
+  "answer": "refreshTokens calls the auth service. It checks the old refresh token against the tokens collection, loads the user it belongs to, deletes the old one and stores a new one."
+ },
+ {
+  "project": "hagopj13_node-express-boilerplate",
+  "find": "Suppose `generateAuthTokens`",
+  "answer": "Nobody could log in or register any more, because both return the tokens it makes. Refreshing the session would fail too. The refresh token would not be saved."
+ },
+ {
+  "project": "hagopj13_node-express-boilerplate",
+  "find": "Suppose `generateAuthTokens`",
+  "answer": "Only the login would break. It is not used anywhere else."
+ },
+ {
+  "project": "hagopj13_node-express-boilerplate",
+  "find": "Suppose `verifyToken`",
+  "answer": "refresh, reset password and verify email all check their token with it. Without it these three endpoints would not find the token document in the database."
+ },
+ {
+  "project": "hagopj13_node-express-boilerplate",
+  "find": "Suppose `verifyToken`",
+  "answer": "Email verification would stop working since the token can't be checked."
+ },
+ {
+  "project": "burakorkmez_mern-chat-app",
+  "find": "`POST /api/auth/signup`",
+  "answer": "The signup hook sends the form. The controller checks if the username is already taken, hashes the password with bcrypt and saves the new user. Then it sets the jwt cookie."
+ },
+ {
+  "project": "burakorkmez_mern-chat-app",
+  "find": "`POST /api/auth/signup`",
+  "answer": "useSignup posts the data and signup in the auth controller stores the user. It doesn't check if the name exists already, so there can be two users with the same name."
+ },
+ {
+  "project": "burakorkmez_mern-chat-app",
+  "find": "`POST /api/auth/login`",
+  "answer": "login gets the user by username and compares the password with bcrypt, if it is right a cookie with the token is set"
+ },
+ {
+  "project": "burakorkmez_mern-chat-app",
+  "find": "`GET /api/messages/:id`",
+  "answer": "When you click on a chat, getMessages in the hook asks for the messages. protectRoute checks the cookie. The controller finds the conversation between the two people and gives back its messages."
+ },
+ {
+  "project": "burakorkmez_mern-chat-app",
+  "find": "`GET /api/messages/:id`",
+  "answer": "the messages are read from the Message collection by the id in the url, everyone who knows the id can read them"
+ },
+ {
+  "project": "burakorkmez_mern-chat-app",
+  "find": "`GET /api/users`?",
+  "answer": "This fills the sidebar. After the login check getUsersForSidebar returns all users but not yourself."
+ },
+ {
+  "project": "HuXn-WebDev_MERN-E-Commerce-Store",
+  "find": "`POST /api/category`",
+  "answer": "An admin can add a category. authenticate and authorizeAdmin run first. createCategory looks if one with this name exists and if not it saves a new one."
+ },
+ {
+  "project": "HuXn-WebDev_MERN-E-Commerce-Store",
+  "find": "`POST /api/category`",
+  "answer": "createCategory saves the category. There is no check for duplicates and no check who you are."
+ },
+ {
+  "project": "HuXn-WebDev_MERN-E-Commerce-Store",
+  "find": "`GET /api/orders/:id`",
+  "answer": "findOrderById loads one order with the name and email of the user. You have to be logged in."
+ },
+ {
+  "project": "HuXn-WebDev_MERN-E-Commerce-Store",
+  "find": "`GET /api/orders/:id`",
+  "answer": "Only the admin can see it. authorizeAdmin runs before findOrderById, which reads the order."
+ },
+ {
+  "project": "HuXn-WebDev_MERN-E-Commerce-Store",
+  "find": "`PUT /api/products/:id`",
+  "answer": "updateProductDetails validates the fields and updates the product in mongo, only an admin who is logged in can do that"
+ },
+ {
+  "project": "HuXn-WebDev_MERN-E-Commerce-Store",
+  "find": "`PUT /api/users/profile`",
+  "answer": "The logged in user is loaded, name email and maybe the password are changed and then the user is saved"
+ },
+ {
+  "project": "tiangolo_blog-posts",
+  "find": "`POST /login/access-token`",
+  "answer": "FastAPI opens a database session first. login_access_token then calls authenticate_user with the email and password. That one gets the user by email and checks the hash."
+ },
+ {
+  "project": "tiangolo_blog-posts",
+  "find": "`POST /login/access-token`",
+  "answer": "The username and password come in as a form. If they are right the function returns a JWT that expires after some time."
+ },
+ {
+  "project": "tiangolo_blog-posts",
+  "find": "`POST /items`?",
+  "answer": "The dependencies run first: a db session and the current user from the token. Then create_item_for_current_user saves an item with the id of the user as owner."
+ },
+ {
+  "project": "tiangolo_blog-posts",
+  "find": "`GET /items`?",
+  "answer": "read_items returns a list of items from the db with skip and limit, only for logged in users"
+ },
+ {
+  "project": "callicoder_spring-security-react-ant-design-polls-app",
+  "find": "`POST /api/polls`",
+  "answer": "createPoll in the frontend sends the question, the choices and the length. The controller has the same name and calls the PollService, which builds the Poll with its choices and saves it with the repository."
+ },
+ {
+  "project": "callicoder_spring-security-react-ant-design-polls-app",
+  "find": "`POST /api/polls`",
+  "answer": "The poll controller deletes the old poll and makes a new one"
+ },
+ {
+  "project": "callicoder_spring-security-react-ant-design-polls-app",
+  "find": "`GET /api/user/checkEmailAvailability`",
+  "answer": "While you type in the sign up form the client calls checkEmailAvailability. The backend looks in the users table if the mail exists and returns true or false."
+ },
+ {
+  "project": "callicoder_spring-security-react-ant-design-polls-app",
+  "find": "Suppose `PollService.getPollCreatorMap`",
+  "answer": "The list of polls and the polls a user voted on would not show who made them, because getAllPolls and getPollsVotedBy need the map to find the creator."
+ },
+ {
+  "project": "adrianhajdin_project_mern_memories",
+  "find": "`PATCH /posts/:id/likePost`",
+  "answer": "likePost finds the post, adds your id to the likes or takes it away, and updates the post in the database."
+ },
+ {
+  "project": "adrianhajdin_project_mern_memories",
+  "find": "`PATCH /posts/:id/likePost`",
+  "answer": "It sends a request that adds a comment to the post"
+ },
+ {
+  "project": "adrianhajdin_project_mern_memories",
+  "find": "`DELETE /posts/:id`",
+  "answer": "deletePost in the actions calls the api and the server removes the post with this id from MongoDB"
+ },
+ {
+  "project": "miguelgrinberg_microblog",
+  "find": "`POST /api/users`",
+  "answer": "create_user checks that username, email and password are there and that nobody uses the name or mail already. Then the new user is added to the database and returned with status 201."
+ },
+ {
+  "project": "miguelgrinberg_microblog",
+  "find": "`POST /auth/register`",
+  "answer": "If you are not logged in you get the form. When it is valid a new user is made, the password is set and it is commited to the db."
+ }
+]

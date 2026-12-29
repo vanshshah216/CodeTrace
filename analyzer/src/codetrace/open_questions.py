@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator
 from dataclasses import asdict, dataclass, field
 
@@ -116,8 +116,10 @@ class OpenBuilder:
             for sender, call in list(senders.items())[:1]:
                 facts.append(Fact(f"{self.base.label(sender)} sends this request.", [self.base.at(call.path, call.line)], "sends", [self.name(sender)]))
             guards = self.base.before(route)
+            same = Counter(map(self.name, guards))
             for guard, chain in guards.items():
-                facts.append(Fact(f"`{self.name(guard)}` runs before the handler.",
+                shown = self.base.label(guard) if same[self.name(guard)] > 1 else f"`{self.name(guard)}`"
+                facts.append(Fact(f"{shown} runs before the handler.",
                                   [*where, *map(self.base.step, chain), self.base.of(guard)], "guard", [self.name(guard)]))
             if self.base.named(route.handler):
                 facts.append(Fact(f"`{self.name(route.handler)}` handles the request.", [where[0], self.base.of(route.handler)],
@@ -210,8 +212,13 @@ class OpenBuilder:
     def helpers(self, start: str, known: Iterable[str]) -> list[Edge]:
         """The first functions of the project that this one calls."""
         found = {e.dst: e for e in sorted(self.reach.out[start], key=lambda e: -e.line)
-                 if e.kind == "calls" and e.confidence == EXACT and self.base.named(e.dst) and e.dst not in known}
+                 if e.kind == "calls" and e.confidence == EXACT and self.base.named(e.dst) and e.dst not in known and not self.simple(e.dst)}
         return sorted(found.values(), key=lambda e: e.line)[:3]
+
+    def simple(self, symbol_id: str) -> bool:
+        """A function such as `getId() { return id; }`. Nobody has to mention it in an interview."""
+        symbol = self.symbols[symbol_id]
+        return symbol.end_line - symbol.line <= 2 and not any(c.caller == symbol_id for c in self.space.files[symbol.path].calls)
 
     def operation(self, start: str, op: DbOp, chain: list[Edge]) -> Fact:
         does = f"can {VERBS.get(op.action, 'use')} `{op.target}` in the database"

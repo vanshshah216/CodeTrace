@@ -79,7 +79,7 @@ module.exports = { protect, admin };
 def test_functions_with_the_same_name_are_told_apart():
     question = ask({
         "a.py": "from fastapi import FastAPI\nimport b\napp = FastAPI()\n@app.get('/x')\ndef load():\n    b.load()\n    b.count()\n",
-        "b.py": "def load():\n    return 1\ndef count():\n    return 2\n",
+        "b.py": "def load():\n    print(1)\ndef count():\n    print(2)\n",
     }, "GET /x")
     assert [f.text for f in question.facts] == ["`load` handles the request.", "`load` in a.py calls `load` in b.py.", "`load` calls `count`."]
 
@@ -144,3 +144,28 @@ def test_a_guess_is_not_a_fact():
 def test_survives_the_trip_between_processes():
     for question in build(ORDERS).values():
         assert OpenQuestion.from_dict(question.to_dict()) == question
+
+
+def test_two_checks_with_the_same_name_are_told_apart():
+    questions = build({
+        "app.js": "const app = require('express')(); const a = require('./login'); const b = require('./limits');\n"
+                  "const { Note } = require('./models');\n"
+                  "const save = async (req, res) => { await Note.create(req.body); };\n"
+                  "app.post('/notes', a.check, b.check, save);\n",
+        "login.js": "const check = (req, res, next) => { next(); };\nmodule.exports = { check };\n",
+        "limits.js": "const check = (req, res, next) => { next(); };\nmodule.exports = { check };\n",
+        "models.js": "const m = require('mongoose'); exports.Note = m.model('Note', new m.Schema({}));\n",
+    })
+    facts = [f.text for q in questions.values() if q.kind == "request" for f in q.facts if f.kind == "guard"]
+    assert facts == ["`check` in login.js runs before the handler.", "`check` in limits.js runs before the handler."]
+
+
+def test_a_plain_getter_is_no_fact():
+    questions = build({
+        "app.py": "from flask import Flask\nfrom tools import name_of, send_mail, write_log\napp = Flask(__name__)\n\n"
+                  "@app.route('/hello', methods=['POST'])\ndef hello():\n    write_log(name_of(1))\n    send_mail()\n    return 'ok'\n",
+        "tools.py": "import smtplib\n\ndef name_of(user):\n    return user\n\ndef send_mail():\n    smtplib.SMTP('x')\n\n"
+                    "def write_log(text):\n    print(text)\n",
+    })
+    texts = [f.text for q in questions.values() if q.kind == "request" for f in q.facts]
+    assert any("send_mail" in t for t in texts) and not any("name_of" in t for t in texts)

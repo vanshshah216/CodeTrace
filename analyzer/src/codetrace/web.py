@@ -13,7 +13,7 @@ from .urls import LOCAL_HOST, PARAM, flatten, join, matches, segments, split_hos
 HTTP_METHODS = {"get", "post", "put", "patch", "delete", "head", "options"}
 PYTHON_APPS = {"FastAPI": "fastapi", "APIRouter": "fastapi", "Flask": "flask", "Blueprint": "flask"}
 JS_APPS = {"express": True, "fastify": True, "Fastify": True, "Hono": True, "Router": False, "express.Router": False,
-           "require().Router": False}
+           "require().Router": False, "require:express": True, "require:fastify": True}
 ROOTS = {"FastAPI", "Flask"}  # an app needs no prefix; a router's prefix is unknown until it is mounted
 SPRING_MAPPINGS = {f"{m.title()}Mapping": m.upper() for m in ("get", "post", "put", "patch", "delete")}
 PATH_NAME = re.compile(r"(path|url|uri|endpoint|route|resource)$", re.IGNORECASE)

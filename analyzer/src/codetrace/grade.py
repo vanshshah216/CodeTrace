@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from pathlib import PurePosixPath as Path
 
 from .gateway import Gateway, GatewayError
 from .open_questions import Fact, OpenQuestion
@@ -175,9 +176,10 @@ def _function(fact: Fact, question: OpenQuestion, quote: str, named: set[str], w
 
 def _guard(fact: Fact, question: OpenQuestion, quote: str, named: set[str], words: set[str], stated: bool) -> str:
     """Students often say what a check does. Its own code shows which words fit."""
-    if fact.names[0].lower() in named:
+    twins = [f for f in question.facts if f.kind == "guard" and f.names == fact.names]
+    if fact.names[0].lower() in named and (len(twins) < 2 or stems(Path(fact.evidence[-1].path).stem) & words):
         return ""
-    if stated and named & {f.names[0].lower() for f in question.facts if f.kind == "guard"}:
+    if stated and len(twins) < 2 and named & {f.names[0].lower() for f in question.facts if f.kind == "guard"}:
         return "these words are about another check"
     about = stems(f"{fact.names[0]} {' '.join(purpose(fact, question))}") - ACTIONS - PLUMBING
     if about & stems(f"{LOGIN} {LOGIN_CODE}"):
