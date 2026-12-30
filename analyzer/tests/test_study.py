@@ -63,9 +63,14 @@ const guard = (req, res, next) => { if (!req.user) return res.end(); next(); };
 const list = async (req, res) => { res.json(await Note.find({})); };
 const some = async (req, res) => { res.json(await Note.find({}).limit(20)); };
 const save = async (req, res) => { res.json(await Note.create(req.body)); };
+const registerUser = async (req, res) => { res.json(await Note.create(req.body)); };
 app.get('/notes', list);
 app.get('/some', some);
 app.post('/open', save);
+app.post('/people', registerUser);
+app.post('/forgot-password', save);
+app.post('/auth/google', save);
+app.post('/people/:id/avatar', save);
 app.post('/closed', guard, save);
 """
 MODELS = "const m = require('mongoose');\nexports.Note = m.model('Note', new m.Schema({}));\n"
@@ -76,7 +81,8 @@ def test_points_to_check():
              "config.js": "const password = 'hunter2hunter2';\nconst mail = 'someone@example.com';\n"}
     found = study(files).findings()
     texts = {kind: [f.text for f in found if f.kind == kind] for kind in {f.kind for f in found}}
-    assert texts["open"] == ["`POST /open` can change `Note`, and no check runs before the handler."]
+    # Nobody has an account yet when they register, so a missing check is right there.
+    assert texts["open"] == [f"`POST {path}` can change `Note`, and no check runs before the handler." for path in ("/open", "/people/:id/avatar")]
     assert texts["unlimited"] == ["`list` seems to read all of `Note` at once."]
     assert "/gone" in texts["unanswered"][0]
     assert len(texts["secret"]) == 1 and texts["untested"]

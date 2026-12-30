@@ -22,6 +22,9 @@ from .web import NO_ROUTE
 
 LESSONS = json.loads((files("codetrace") / "lessons.json").read_text("utf-8"))
 LOGIN = re.compile(r"log-?in|sign-?in|access-token|/token\b|authenticate", re.IGNORECASE)
+# Requests that have to work without a login, so a missing check is no weakness.
+FOR_ALL = re.compile(LOGIN.pattern + r"|sign-?up|register|registration|log-?out|sign-?out|forg[eo]t|(?:reset|recover)-?password|password-?(?:reset|recover)"
+                     r"|auth/(?:google|github|facebook|apple)", re.IGNORECASE)
 PEOPLE = re.compile(r"user|account|role|token|session", re.IGNORECASE)
 # A line that reads a whole table, and words that show that the function limits it after all.
 READS_ALL = re.compile(r"\.(?:find|findAll|findMany|all)\(\s*(?:\{\s*\})?\s*\)")
@@ -154,7 +157,9 @@ class Study:
 
     def without_check(self) -> Iterator[Finding]:
         for route in self.base.certain():
-            if route.method == "GET" or not route.handler or LOGIN.search(route.pattern) or self.base.might_run_before(route) != set():
+            if route.method == "GET" or not route.handler or self.base.might_run_before(route) != set():
+                continue
+            if FOR_ALL.search(route.pattern) or FOR_ALL.search(self.base.symbols[route.handler].name):
                 continue
             change = next(((op, chain) for op, chain in self.open.operations(route.handler) if op.action in WRITES), None)
             if change:

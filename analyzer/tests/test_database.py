@@ -33,3 +33,12 @@ def test_supabase_and_prisma():
                                "const supabase = createClient('u', 'k');\nconst prisma = new PrismaClient();\n"
                                "async function f() { await supabase.from('orders').select('*'); await prisma.order.create({}); }"
                        })[-1] == ("write", "order")
+
+
+def test_a_python_chain_over_several_lines_is_one_operation():
+    project = analyze({
+        "shop/models.py": "from django.db import models\nclass Order(models.Model):\n    total = models.IntegerField()\n",
+        "shop/views.py": "from .models import Order\ndef view(request):\n    return (\n        Order.objects\n        .filter(total=1)\n        .first()\n    )\n",
+    })
+    assert [(o.action, o.target) for o in project.db_ops] == [("read", "Order")]
+    assert project.db_ops[0].line in (5, 6)

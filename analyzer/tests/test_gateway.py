@@ -394,6 +394,11 @@ def test_trying_out_a_service_says_if_it_was_right(servers, monkeypatch, capsys,
     assert ai(["test", "groq"]) == 0 and says in capsys.readouterr().out
 
 
+def test_the_tests_never_touch_the_real_home_folder():
+    for folder in (gateway.FOLDER, disputes.FOLDER):
+        assert "codetrace-tests-" in str(folder)
+
+
 def test_the_command(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(gateway, "FOLDER", tmp_path)
     file = tmp_path / "config.js"

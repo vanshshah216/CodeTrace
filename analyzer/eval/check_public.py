@@ -13,7 +13,7 @@ import random
 import sys
 from pathlib import Path
 
-from check_grading import agreed, report
+from check_grading import agreed, keep, report
 
 from codetrace.gateway import SERVICES, Gateway, GatewayError
 from codetrace.grade import CONTRADICTED, FORM, MISSING, STATED, TASK, UNCLEAR, same, stems
@@ -45,7 +45,7 @@ def request(row: dict) -> str:
 
 def main(service: str, number: int) -> None:
     gateway = Gateway(agreed, [SERVICES[service]])
-    table, simple = collections.Counter(), collections.Counter()
+    table, simple, verdicts = collections.Counter(), collections.Counter(), []
     for name, row in sample(number):
         real, answer = MARKS[row["label"]], row["student_answer"]
         try:
@@ -57,10 +57,12 @@ def main(service: str, number: int) -> None:
         if verdict != MISSING and (not quote or f" {quote} " not in f" {same(answer)} "):
             verdict = UNCLEAR
         table[real, verdict] += 1
+        verdicts.append({"set": name, "id": row["id"], "person": real, "codetrace": verdict, "quote": quote})
         wanted = stems(row["reference_answer"])
         simple[real, STATED if len(wanted & stems(answer)) * 2 >= len(wanted) else MISSING] += 1
         if verdict == STATED != real:
             print(f"  {name}, a person said {real}: {row['reference_answer']} | {answer}", flush=True)
+    keep(f"{service}-public", verdicts)
     report((service, table), ("only words", simple))
 
 

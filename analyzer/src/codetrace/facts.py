@@ -31,6 +31,7 @@ class Call:
     kind: str = "calls"
     args: list[Arg] = field(default_factory=list)
     kwargs: dict[str, Arg] = field(default_factory=dict)
+    start: int = 0  # the line where its chain begins. `line` is where the name stands
 
     @property
     def text(self) -> str:

@@ -245,7 +245,8 @@ class _Python(Extractor):
 
     def reference(self, node: Node, scope: str) -> Call | None:
         chain = self.read_chain(node)
-        return Call(scope, chain[:-1], chain[-1], line(node)) if chain else None
+        name = node.child_by_field_name("attribute") or node  # in a chain over several lines, the name proves the call
+        return Call(scope, chain[:-1], chain[-1], line(name), start=line(node)) if chain else None
 
     def read_chain(self, node: Node) -> tuple[str, ...] | None:
         if node.type == "identifier":

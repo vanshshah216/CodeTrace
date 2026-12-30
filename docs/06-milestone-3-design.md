@@ -321,7 +321,7 @@ This misses the goal by far. Two of the six were marked "partly correct" by peop
 
 **The rules stay as they are until the 45 answers are marked.** The mistakes above show what could be repaired: the words "isn't empty" and "if you are not an admin" cost two right verdicts, because the check sees a "not". But a repair needs a new test that nobody has seen, and the 45 answers are the only ones about code that are left.
 
-The free plan gave about 9 answers a minute.
+The free plan gave about 9 answers a minute. What the programs printed is in [`analyzer/eval/results`](../analyzer/eval/results/2026-12-29-groq.txt). The single replies of the AI were lost, because one of our tests deleted the real folder with saved replies. Now the tests have a home folder of their own, and a measurement saves every verdict.
 
 ### Security
 

@@ -47,6 +47,7 @@ class Database:
         self.understood: set[tuple[str, str]] = set()  # (caller, text) of every call that is one of these operations
 
     def run(self) -> None:
+        ops: dict[tuple, DbOp] = {}
         for facts in self.r.files.values():
             reader = {"python": self.python, "java": self.java}.get(facts.language, self.javascript)
             for call in facts.calls:
@@ -54,9 +55,10 @@ class Database:
                 if found:
                     action, target, api = found
                     self.understood.add((call.caller, call.text))
-                    self.ops.append(DbOp(call.caller, action, target, api, facts.path, call.line))
-        # A chained query such as `.filter(...).first()` is one operation.
-        self.ops = list({(o.caller, o.action, o.target, o.path, o.line): o for o in self.ops}.values())
+                    # A chained query such as `.filter(...).first()` is one operation.
+                    chain = (call.caller, action, target, facts.path, call.start or call.line)
+                    ops[chain] = DbOp(call.caller, action, target, api, facts.path, call.line)
+        self.ops = list(ops.values())
 
     def sql(self, facts: FileFacts, call: Call) -> tuple[str, str | None, str] | None:
         if call.name not in SQL_CALLS or not call.args:

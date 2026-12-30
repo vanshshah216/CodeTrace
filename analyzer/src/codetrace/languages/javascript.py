@@ -490,7 +490,8 @@ class _JavaScript(Extractor):
             self.facts.imports[chain[0]] = Import(module, None, line(node))
         if chain is None:
             return None
-        call = Call(scope, chain[:-1], chain[-1], line(node), "creates" if is_new else "calls")
+        name = unwrap(callee).child_by_field_name("property") or node  # in a chain over several lines, the name proves the call
+        call = Call(scope, chain[:-1], chain[-1], line(name), "creates" if is_new else "calls", start=line(node))
         arguments = node.child_by_field_name("arguments")
         if arguments is not None and arguments.type == "arguments":
             call.args = [self.read_argument(c, scope) for c in arguments.named_children if c.type != "comment"]

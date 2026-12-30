@@ -275,3 +275,15 @@ def test_unfinished_code_does_not_hide_the_rest():
     for broken in ("function f(", "const f = function", "class A", "class A {\n b(", "const = 1;", "let {"):
         project = analyze({"a.js": f"const app = require('express')();\napp.get('/x', h);\nfunction h() {{}}\n{broken}"})
         assert routes(project) and not project.skipped, broken
+
+
+def test_a_chain_over_several_lines_is_proven_by_the_line_with_the_name():
+    files = {
+        "models.js": "const m = require('mongoose');\nexports.User = m.model('User', new m.Schema({}));\n",
+        "app.js": "const express = require('express');\nconst { User } = require('./models');\nconst router = express.Router();\n"
+                  "const guard = (req, res, next) => next();\nconst remove = async (req, res) => {\n  await User\n    .find({})\n    .sort('name');\n};\n"
+                  "router\n  .route('/users/:id')\n  .get(remove)\n  .delete(guard, remove);\nconst app = express();\napp.use('/api', router);\n",
+    }
+    project = analyze(files)
+    assert {r.method: r.line for r in project.routes} == {"GET": 12, "DELETE": 13}
+    assert {(o.action, o.line) for o in project.db_ops} == {("read", 7)}

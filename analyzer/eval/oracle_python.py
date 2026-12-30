@@ -20,7 +20,7 @@ def check(job):
         name = node.func.id if isinstance(node.func, ast.Name) else node.func.attr
         at = (node.func.lineno, node.func.col_offset) if isinstance(node.func, ast.Name) else (
             node.func.end_lineno, node.func.end_col_offset - len(name))
-        entry = {"path": path, "line": node.lineno, "name": name, "status": "unknown"}
+        entry = {"path": path, "line": at[0], "name": name, "status": "unknown"}
         try:
             targets = script.goto(*at, follow_imports=True)
         except Exception:  # noqa: BLE001 - Jedi can fail in many ways; the call then counts as unknown

@@ -41,13 +41,13 @@ function outline({ routes, models, technologies, findings }: Overview) {
       title: "The most interesting part",
       ask: "Choose one thing that was hard, and say how you solved it.",
       facts: main
-        ? `\`${main.method} ${main.pattern}\` does the most work in your code${checks.size ? `, and ${checks.size === 1 ? "one check runs" : `${checks.size} different checks run`} before your requests` : ""}.`
+        ? `\`${main.method} ${main.pattern}\` takes the most steps in your code${checks.size ? `, and ${checks.size === 1 ? "one check runs" : `${checks.size} different checks run`} before your requests` : ""}.`
         : "",
     },
     {
       title: "What you would do better",
       ask: "One honest weakness, and the first step to repair it.",
-      facts: findings[0] ? `For example: ${findings[0].text}` : "",
+      facts: findings[0] ? `For example: ${findings[0].text} If that is on purpose, know why, and choose something else.` : "",
     },
   ];
 }

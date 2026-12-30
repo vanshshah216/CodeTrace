@@ -21,6 +21,7 @@ from codetrace.grade import CONTRADICTED, MISSING, STATED, UNCLEAR, check, grade
 from codetrace.open_questions import OpenQuestion, build_open_questions
 
 HERE = Path(__file__).parent
+RESULTS = HERE / "results"
 FULL = {"S": STATED, "C": CONTRADICTED, "M": MISSING, "U": UNCLEAR}
 QUESTIONS = build_open_questions(open_workspace(HERE.parent.parent / "guides/source/example"))
 
@@ -115,9 +116,16 @@ class Listening(Gateway):
         return self.last
 
 
+def keep(name: str, verdicts: list[dict]) -> None:
+    """Every single verdict, so that a result can be checked later without asking the AI again."""
+    RESULTS.mkdir(exist_ok=True)
+    (RESULTS / f"{name}.json").write_text(json.dumps(verdicts, indent=1, ensure_ascii=False) + "\n", "utf-8", newline="\n")
+
+
 def with_ai(service: str, which: str) -> collections.Counter:
     gateway = Listening(agreed, [SERVICES[service]])
     table, alone, simple = collections.Counter(), collections.Counter(), collections.Counter()
+    verdicts = []
     for question, answer, facts in cases(which):
         try:
             marks = grade(gateway, question, answer)
@@ -128,9 +136,12 @@ def with_ai(service: str, which: str) -> collections.Counter:
         for number, (mark, (verdict, _)) in enumerate(zip(marks, facts, strict=True), 1):
             table[verdict, mark.verdict] += 1
             alone[verdict, said.get(number, UNCLEAR)] += 1
+            verdicts.append({"question": question.prompt, "answer": answer, "fact": mark.fact.text, "right": verdict,
+                             "ai": said.get(number, UNCLEAR), "codetrace": mark.verdict, "quote": mark.quote, "problem": mark.problem})
             simple[verdict, by_words(answer, mark.fact)] += 1
             if mark.verdict != verdict:
                 print(f"  {verdict} -> {mark.verdict}: {mark.fact.text} | {mark.quote} | {mark.problem}", flush=True)
+    keep(f"{service}-{which or 'all'}", verdicts)
     report((service, table), (f"{service} without the program's check", alone), ("only words", simple))
     return table
 

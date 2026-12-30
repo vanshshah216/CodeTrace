@@ -52,7 +52,7 @@ function record(node, callee) {
   const nameNode = ts.isPropertyAccessExpression(callee) ? callee.name : ts.isIdentifier(callee) ? callee : null;
   if (!nameNode) return;
   const source = node.getSourceFile();
-  const entry = { path: relative(source.fileName), line: lineOf(source, node.getStart()), name: nameNode.text, status: "unknown" };
+  const entry = { path: relative(source.fileName), line: lineOf(source, nameNode.getStart()), name: nameNode.text, status: "unknown" };
   const declaration = declarationOf(nameNode);
   if (declaration) {
     const home = declaration.getSourceFile();

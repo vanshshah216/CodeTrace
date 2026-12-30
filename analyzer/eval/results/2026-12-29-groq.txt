@@ -1,0 +1,99 @@
+What eval/measure.py and check_grading.py printed on 29 December 2026 with Groq, openai/gpt-oss-120b.
+A line such as "stated -> missing" is a mistake: the right verdict, then the one that CodeTrace gave.
+The single replies of the AI were not kept. Later measurements save every verdict in this folder.
+
+=== Practice answers (19 answers, 74 facts), used while the rules were written
+
+  stated -> can't tell: `createOrder` handles the request. |  | the words it quoted are not in your answer
+  can't tell -> missing: `createOrder` can write to `Order` in the database. |  |
+  can't tell -> missing: `createOrder` calls `takeStock`, which can write to `Product` in the database. |  |
+  contradicted -> missing: `protect` runs before the handler. |  |
+  can't tell -> missing: `signUp` in api.js sends this request. |  |
+  stated -> missing: `protect` runs before the handler. |  |
+  missing -> can't tell: `getUser` handles the request. | It shows the user | these words don't name the function
+  can't tell -> missing: `getUser` can read `User` in the database. |  |
+  stated -> missing: `protect` runs before the handler. |  |
+  can't tell -> missing: It runs before the handler of `GET /api/orders`, `POST /api/orders`, `GET /api/users/profile`, `GET /api/users/:id`, `DELETE /api/users/:id`. |  |
+  missing -> contradicted: `protect` can read `User` in the database. | Nothing would change, protect is not used anywhere |
+  stated -> missing: The code behind `POST /api/orders` uses it. |  |
+  stated -> missing: `takeStock` can write to `Product` in the database. |  |
+  contradicted -> missing: `takeStock` can write to `Product` in the database. |  |
+
+groq: 60 of 74 verdicts right. "Stated" was wrong 0 of 31 times.
+really \ says         stated  contradicted       missing    can't tell
+stated                    31             0             4             1
+contradicted               0             6             2             0
+missing                    0             1            22             1
+can't tell                 0             0             5             1
+
+groq without the program's check: 61 of 74 verdicts right. "Stated" was wrong 1 of 33 times.
+really \ says         stated  contradicted       missing    can't tell
+stated                    32             0             4             0
+contradicted               0             6             2             0
+missing                    1             1            22             0
+can't tell                 0             0             5             1
+
+only words: 43 of 74 verdicts right. "Stated" was wrong 17 of 47 times.
+really \ says         stated  contradicted       missing    can't tell
+stated                    30             0             6             0
+contradicted               4             0             4             0
+missing                   11             0            13             0
+can't tell                 2             0             4             0
+
+=== Test answers (14 answers, 54 facts), never used before
+
+  stated -> can't tell: `createOrder` handles the request. | createOrder checks that the cart isn't empty, takes the items out of stock and stores the order for the user | these words say "no" or "not"
+  can't tell -> missing: `protect` runs before the handler. |  |
+  contradicted -> can't tell: `listOrders` can read `Order` in the database. | listOrders deletes old orders and returns the rest | these words name another action
+  stated -> can't tell: `signUp` can write to `User` in the database. | stores the new account | these words don't say what is read or changed
+  stated -> can't tell: `admin` runs before the handler. | The admin middleware answers with 403 if you are not an admin | these words say "no" or "not"
+  missing -> can't tell: `getUser` handles the request. | After that the user is fetched by the id in the URL |
+  stated -> missing: `protect` runs before the handler. |  |
+  contradicted -> missing: `admin` runs before the handler. |  |
+  missing -> can't tell: `createOrder` calls it. | when someone places an order | these words don't name the function
+  contradicted -> missing: `createOrder` calls it. |  |
+  contradicted -> missing: The code behind `POST /api/orders` uses it. |  |
+
+groq: 43 of 54 verdicts right. "Stated" was wrong 0 of 23 times.
+really \ says         stated  contradicted       missing    can't tell
+stated                    23             0             1             3
+contradicted               0             3             3             1
+missing                    0             0            16             2
+can't tell                 0             0             1             1
+
+groq without the program's check: 45 of 54 verdicts right. "Stated" was wrong 3 of 29 times.
+really \ says         stated  contradicted       missing    can't tell
+stated                    26             0             1             0
+contradicted               1             3             3             0
+missing                    1             0            16             1
+can't tell                 1             0             1             0
+
+only words: 32 of 54 verdicts right. "Stated" was wrong 12 of 33 times.
+really \ says         stated  contradicted       missing    can't tell
+stated                    21             0             6             0
+contradicted               4             0             3             0
+missing                    7             0            11             0
+can't tell                 1             0             1             0
+
+=== Public answers (SciEntsBank and Beetle, CC BY 4.0, Dzikovska et al. 2013), 40 answers marked by people
+
+  Beetle, a person said contradicted: If bulb A burns out, B and C are no longer in a closed path with the battery | Because when A is out it breaks the closed circuit
+  Beetle, a person said contradicted: Voltage is the difference in electrical states between two terminals | the voltage difference
+  SciEntsBank, a person said missing: The volume increases. The sound is louder. | We hear it harder.
+  Beetle, a person said can't tell: Voltage is the difference in electrical states between two terminals | the voltage reading is the difference between the two terminals.
+  SciEntsBank, a person said can't tell: The syringe for OJ1 rose higher because OJ1 produced more gas, so OJ1 has more acid than OJ2. | It is higher than OJ2.
+  SciEntsBank, a person said missing: A rock is made up of many substances which are minerals. A mineral is an earth material that is one substance - a mineral can not be broken down further. | A rock has more than one thing and a mineral does not.
+
+groq: 24 of 40 verdicts right. "Stated" was wrong 6 of 16 times.
+really \ says         stated  contradicted       missing    can't tell
+stated                    10             0             0             0
+contradicted               2             5             2             1
+missing                    2             2             6             0
+can't tell                 2             3             2             3
+
+only words: 10 of 40 verdicts right. "Stated" was wrong 4 of 6 times.
+really \ says         stated  contradicted       missing    can't tell
+stated                     2             0             8             0
+contradicted               1             0             9             0
+missing                    2             0             8             0
+can't tell                 1             0             9             0
