@@ -590,7 +590,8 @@ NotFound.__init__ | The same text for “doesn't exist” and “isn't yours”.
 main | Starts the part that the command names.
 
 # report.py
-build_report | Collects everything about a project: overview, files and questions.
+build_report | Reads a folder and makes the report about it.
+report_on | Collects everything about a project: overview, explanation, files and questions.
 summary | The numbers about a project.
 
 # study.py
@@ -608,3 +609,42 @@ Study.without_answer | Requests of the frontend that no route answers.
 Study.secrets | Lines that seem to hold a password or key.
 Study.long_functions | The three longest functions with 80 lines or more.
 Study.untested | Projects without tests.
+
+# screens.py
+Screen | One page: its address, the component that shows it, and the line that declares it.
+Screen.id | Its name in questions, such as `page: /books`.
+Screens | Finds all pages, and what is behind each of them.
+Screens.__init__ | Remembers the map and the proven links.
+Screens._files | The pages of Next.js, which come from the names of files.
+Screens._routes | The pages of React Router, which come from `<Route>`.
+_tag | The name of a JSX element, such as `Route`.
+_text | The text of a string in the code.
+
+# parts.py
+Parts | Writes the nine kinds of question that don't need a request to a server.
+Parts.__init__ | Remembers the map, the pages, and which functions each file has.
+Parts.build | Runs all nine kinds, and keeps at most 12 of each and two with the same answer.
+Parts.files | The files that the author wrote: no tests and no ready-made parts.
+Parts._pages | The common part of the two questions about pages: which are right, and which are certainly wrong.
+Parts._effect | One question about one effect, or nothing if its list isn't clear.
+_condition | The condition of an `if`, in one line.
+
+# guide.py
+Guide | Explains the whole project in sentences that are filled with counted facts.
+Guide.__init__ | Collects what the map, the pages, the checks and the packages say.
+Guide.build | Puts all parts of the page together.
+Guide.own_words | Places where authors describe a project, the best first: README, title of the website, `package.json`.
+Guide.pages | How many pages there are, what the first one shows, and which one is the busiest.
+Guide.server | How many requests there are, where they are declared, and which ones nothing here sends.
+Guide.data | Where the data is kept, who uses it, and what is only read.
+Guide.protection | What runs before the requests, and what is left to the database.
+Guide.outside | Services on the internet, and settings that come from outside.
+Guide.screen | One page with everything behind it.
+Guide.commands | The commands of `package.json`, without secrets.
+Guide.part | The group a file belongs to, such as “Server” or “Data”.
+Guide.serving | The files that declare, handle or check requests.
+Guide.name | A request as people say it, such as `GET /books`.
+Guide.of_next | Whether this page comes from the name of a file.
+_json | Reads JSON, and gives an empty result if it is broken.
+_count | `1 page`, `13 pages`.
+_list | `a, b and 3 more`.

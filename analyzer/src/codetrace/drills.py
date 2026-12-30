@@ -24,6 +24,7 @@ SWAPS = {
 }
 COMPARISONS = {"binary_expression", "comparison_operator", "boolean_operator"}
 REMOVED = {"!": {"unary_expression"}, "not": {"not_operator"}, "await": {"await_expression", "await"}}
+MOST_LINES = 80
 PER_KIND = 12  # each drill reads the project again
 
 
@@ -238,12 +239,18 @@ class Drills:
         starts = [e.dst for e in self.space.project.edges if e.kind == "event"]
         for start in starts:
             reached |= dict.fromkeys(self.b.reach.must(start, {"calls"}))
+        for screen in self.b.screens.known:
+            reached |= dict.fromkeys(self.b.screens.does(screen))
+        made = 0
         for symbol_id in reached:
             symbol = self.symbols[symbol_id]
-            if symbol.kind not in (*FUNCTIONS, "handler") or is_test(symbol.path) or not 5 <= symbol.end_line - symbol.line <= 40:
+            if made == MOST_LINES:
+                return
+            if not self.b.own(symbol_id) or symbol.kind not in (*FUNCTIONS, "handler") or is_test(symbol.path) or not 5 <= symbol.end_line - symbol.line <= 40:
                 continue
             question = self.changed_line(self.space, symbol_id)
             if question:
+                made += 1
                 yield question
 
     def changed_line(self, space: Workspace, symbol_id: str) -> Question | None:

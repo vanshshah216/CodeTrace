@@ -6,6 +6,16 @@ export function split(id: string): { path: string; name: string; file: string } 
   return { path, name, file: path.split("/").pop() ?? path };
 }
 
+/** `page.tsx` says nothing in a project with 13 of them, so it becomes `faculty/[id]/page.tsx`. */
+export function short(path: string): string {
+  const parts = path.split("/");
+  let from = parts.length - 1;
+  if (!/^(page|route|layout|index|main|__init__|views|models|urls|routes)\.\w+$/.test(parts[from] ?? "")) return parts[from] ?? path;
+  do from--;
+  while (from > 0 && /^[[(]/.test(parts[from] ?? ""));
+  return parts.slice(Math.max(from, 0)).join("/");
+}
+
 export const LONGEST_ANSWER = 3000; // characters. The server refuses more
 
 export const isRoute = (id: string) => id.startsWith("route::");
@@ -46,13 +56,14 @@ export const language = (name: string) => LANGUAGES[name] ?? name;
 export const framework = (name: string) => FRAMEWORKS[name] ?? name;
 
 /** Two or three sentences about the whole project, made only from counted facts. */
-export function summarize({ summary, routes, models }: Overview): string {
+export function summarize({ summary, routes, models, guide }: Overview): string {
   const languages = Object.entries(summary.languages)
     .sort((a, b) => b[1] - a[1])
     .map(([name]) => language(name));
   const parts = [
     `This project is written in ${list([...new Set(languages)])}: ${count(summary.files, "file")} with ${count(summary.functions, "function")}.`,
   ];
+  if (guide?.screens.length) parts.push(`Visitors can open ${count(guide.screens.length, "page")}.`);
   if (routes.length) {
     const server = summary.frameworks.length ? ` in ${list(summary.frameworks.map(framework))}` : "";
     const guarded = routes.filter((route) => route.guards.length).length;
@@ -71,7 +82,7 @@ export function summarize({ summary, routes, models }: Overview): string {
 }
 
 export const SKILLS: Record<string, { name: string; about: string }> = {
-  architecture: { name: "Architecture", about: "How a request travels through your code" },
+  architecture: { name: "Architecture", about: "What is behind a page or a request" },
   api: { name: "Routes", about: "Which function answers which request" },
   security: { name: "Security", about: "Which checks run, and what happens without them" },
   data: { name: "Data", about: "What is read and changed, and where" },
@@ -86,7 +97,7 @@ export const skill = (name: string) => SKILLS[name]?.name ?? name;
 
 export const MODES: Record<Mode, { name: string; about: string; count: number }> = {
   quiz: { name: "Quiz", about: "Choose, or put steps in order. Checked at once.", count: 10 },
-  open: { name: "Explain your code", about: "Explain requests, changes and decisions in your own words.", count: 3 },
+  open: { name: "Explain your code", about: "Explain pages, requests, changes and decisions in your own words.", count: 3 },
   interview: { name: "Mock interview", about: "Introduction, code, decisions and design. Feedback comes at the end.", count: 5 },
   weak: { name: "Weak and due", about: "Questions that you got wrong, or that are due again.", count: 10 },
   technology: { name: "Technologies", about: "How the tools in your project work, and what they cost.", count: 4 },

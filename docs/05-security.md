@@ -63,6 +63,17 @@ Stage 3 grades answers. The AI gets the question, the facts and your answer, but
 
 To repeat the numbers about hidden keys, run `uv run python eval/hidden_keys.py`.
 
+Two more weaknesses were found and fixed on 30 December 2026, while the page "Whole project" was added:
+
+| Weakness | What could happen | Fix |
+|---|---|---|
+| A README with 50,000 open brackets | It kept the analysis busy for ten seconds, and a longer one for minutes | Every pattern has a limit, and only the beginning is read. A test tries 13 such texts |
+| Passwords in commands, such as `--password hunter2` or `mysql -phunter2` | They were not removed from commands in a project's code or `package.json` | They are removed now, in everything that is shown or sent |
+
+The attack script now also damages the README, `package.json` and the other settings files, and builds the explanation from them. Four runs over 26 real projects tried 53,000 damaged files, 121 damaged projects and 2,600 damaged ZIP files. Nothing got through.
+
+The new page shows text from strangers (README, page titles, commands). It is shown as plain text, never as HTML or as a link, and secrets and e-mail addresses are removed first.
+
 ## The server, the website and the containers
 
 Checked on 29 December 2026, after Milestones 4 to 6. Now strangers can reach CodeTrace, so the question is: what can someone do from the outside, and what if one part is taken over anyway? The [design](07-platform-design.md#threats-and-answers) lists each threat with its answer.
@@ -118,5 +129,5 @@ Checked on 29 December 2026, after Milestones 4 to 6. Now strangers can reach Co
 
 - Claude wrote the code and also attacked it. A person who does security work should check it before strangers can use it.
 - Random attacks can miss a rare problem. "None found" does not mean "none exist".
-- The download was tested on a local server, and GitHub's real answer was checked without downloading a project.
+- The download was tested with attacks on a local server. From the real GitHub, one project was downloaded, without problems (30 December 2026).
 - Files left out because of their name, or because they are over 20 MB, are not listed for the user yet.

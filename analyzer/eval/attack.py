@@ -5,6 +5,7 @@ Known tricks (unsafe ZIP paths, bad links, crashes, memory) are in the tests. Th
 """
 
 import io
+import json
 import random
 import sys
 import tempfile
@@ -21,8 +22,7 @@ from codetrace.ingest import IngestError, open_project
 from codetrace.interview import read_open_questions
 from codetrace.isolate import run_limited
 from codetrace.languages import extract
-from codetrace.open_questions import build_open_questions
-from codetrace.questions import build_questions
+from codetrace.report import report_on
 
 SIGNS = b"(){}[]<>,;:=.'\"`@\n \\/*\x00\xff"
 SERVER = "const app = require('express')();\nfunction h(q, r) {}\napp.get('/a', h);\n"
@@ -65,18 +65,19 @@ def damaged_files(spaces: list[Workspace], seconds: float, rng: random.Random) -
 
 
 def damaged_projects(spaces: list[Workspace], seconds: float, rng: random.Random) -> tuple[int, Counter]:
-    """Fewer, because each one also makes the map, the flows and the questions."""
+    """Fewer, because each one also makes the map, the flows, the questions and the explanation."""
     small = [s for s in spaces if sum(map(len, s.sources.values())) < 60_000]
     crashes, tried, end = Counter(), 0, time.monotonic() + seconds
     while small and time.monotonic() < end:
         space = rng.choice(small)
         path = rng.choice(sorted(space.sources))
         tried += 1
+        texts = [{p: damage(t.encode(), rng).decode("utf-8", "replace") if rng.random() < 0.3 else t for p, t in found.items()} for found in (space.configs, space.notes)]
         try:
-            changed = read_workspace({**space.sources, path: damage(space.sources[path], rng)}, space.configs)
+            changed = read_workspace({**space.sources, path: damage(space.sources[path], rng)}, texts[0])
+            changed.notes = texts[1]
             build_flows(changed.project)
-            build_questions(changed)
-            build_open_questions(changed)
+            json.dumps(report_on(changed, 0))  # with the map, all questions and the explanation
         except Exception as error:  # noqa: BLE001
             crashes[bug(error)] += 1
     return tried, crashes

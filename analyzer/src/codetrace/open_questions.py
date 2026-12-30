@@ -20,6 +20,7 @@ from .questions import Builder, Evidence
 from .redact import redact
 
 INSIDE = {"calls", "creates", "implements"}
+ON_PAGE = {"calls": "calls", "creates": "creates", "renders": "shows", "event": "runs", "implements": "calls"}
 VERBS = {"read": "read", "write": "write to", "delete": "delete from", "query": "query"}
 MAX_OPERATIONS = 4  # database facts for one question, so that an answer can cover them
 MAX_CODE = 8_000  # characters of code for one explanation, so that it fits into one request
@@ -38,7 +39,12 @@ CHOICES = {
     "bcrypt": ("bcrypt", "passwords"), "bcryptjs": ("bcrypt", "passwords"), "passlib": ("Passlib", "passwords"),
     "redux": ("Redux", "shared data in the browser"), "react-redux": ("Redux", "shared data in the browser"),
     "@reduxjs/toolkit": ("Redux", "shared data in the browser"), "zustand": ("Zustand", "shared data in the browser"),
-    "react": ("React", "the user interface"),
+    "react": ("React", "the user interface"), "react-router-dom": ("React Router", "the addresses of the pages"),
+    "react-router": ("React Router", "the addresses of the pages"), "@supabase/ssr": ("Supabase", "the database"),
+    "tailwindcss": ("Tailwind CSS", "the look"), "axios": ("Axios", "requests to servers"),
+    "@tanstack/react-query": ("TanStack Query", "data from servers"), "react-query": ("TanStack Query", "data from servers"),
+    "nodemailer": ("Nodemailer", "sending e-mail"), "stripe": ("Stripe", "payments"), "@stripe/stripe-js": ("Stripe", "payments"),
+    "socket.io": ("Socket.IO", "live updates"), "socket.io-client": ("Socket.IO", "live updates"), "zod": ("Zod", "checking input"),
 }
 
 
@@ -65,7 +71,7 @@ class CodeLine:
 
 @dataclass
 class OpenQuestion:
-    kind: str  # request, change, choice, technology, design, pitch
+    kind: str  # request, page, change, choice, technology, design, pitch
     level: int
     prompt: str
     topic: str  # what an explanation has to describe
@@ -98,7 +104,7 @@ class OpenBuilder:
         self._clean: dict[str, list[str]] = {}
 
     def build(self) -> list[OpenQuestion]:
-        return [*self.requests(), *self.changes(), *self.choices()]
+        return [*self.requests(), *self.pages(), *self.changes(), *self.page_changes(), *self.choices()]
 
     # --- questions ------------------------------------------------------
 
@@ -135,6 +141,54 @@ class OpenBuilder:
                 what = f"hat happens when someone sends `{route.method} {route.pattern}`"
                 yield self.question("request", 1, f"W{what}? Follow the request through your code.", f"w{what}",
                                     facts, functions, [route.id, route.handler])
+
+    def pages(self) -> Iterator[OpenQuestion]:
+        """What happens when somebody opens this page?"""
+        screens = self.base.screens
+        for screen in screens.known:
+            shown = self.name(screen.component)
+            facts = [Fact(f"`{shown}` shows this page.", [self.base.at(screen.path, screen.line), self.base.of(screen.component)], "handler", [shown],
+                          hint="Which component shows this page?")]
+            data = sorted(screens.data(screen), key=lambda f: f[0].action not in ("write", "delete"))[:MAX_OPERATIONS]
+            facts += [self.operation(screen.component, op, chain) for op, chain in data]
+            sent = {}
+            for call, chain in screens.sends(screen):
+                if call.confidence == EXACT:
+                    sent.setdefault(call.route, (call, chain))
+            for route, (call, chain) in list(sent.items())[: max(1, MAX_OPERATIONS - len(data))]:
+                facts.append(Fact(f"{self.base.label(call.caller)} can send `{route.removeprefix('route::')}`.",
+                                  [*map(self.base.step, chain), self.base.at(call.path, call.line)], "sends", [self.name(call.caller)],
+                                  hint="Which request does this page send, and from which function?"))
+            if len(facts) == 1:  # it only puts components together
+                facts += [Fact(f"`{shown}` shows `{self.name(e.dst)}`.", [self.base.step(e), self.base.of(e.dst)], "helper", [shown, self.name(e.dst)],
+                               hint="Which of your components are on this page?") for e in screens.shows(screen)[:3]]
+            if len(facts) >= 2:
+                functions = [screen.component, *(op.caller for op, _ in data), *(call.caller for call, _ in sent.values())]
+                yield self.question("page", 1, f"Explain the page `{screen.address}` from your code. Which component shows it, and where does its data come from or go to?",
+                                    f"what the page `{screen.address}` shows, and where its data comes from or goes to", facts, functions, [screen.id, screen.component])
+
+    def page_changes(self) -> Iterator[OpenQuestion]:
+        """What depends on this function, if pages use it without a request?"""
+        screens, used = self.base.screens, defaultdict(list)
+        handlers = {r.handler for r in self.base.routes}
+        for screen in screens.known:
+            for symbol, chain in screens.does(screen).items():
+                if chain and symbol not in handlers and self.base.named(symbol) and self.base.reach.operations[symbol]:
+                    used[symbol].append((screen, chain))
+        for symbol, uses in used.items():
+            work = self.operations(symbol)
+            callers = {e.src: e for e in self.space.project.edges if e.dst == symbol and e.kind in ("calls", "event") and e.confidence == EXACT and self.base.named(e.src)}
+            if not work or not callers:
+                continue
+            facts = [Fact(f"`{self.name(caller)}` calls it.", [self.base.step(edge)], "caller", [self.name(caller)]) for caller, edge in list(callers.items())[:3]]
+            shown = [f"`{s.address}`" for s, _ in uses[:5]]
+            more = f" and {len(uses) - 5} more" if len(uses) > 5 else ""
+            facts.append(Fact(f"The page{'s' if len(uses) > 1 else ''} {', '.join(shown)}{more} use{'' if len(uses) > 1 else 's'} it.",
+                              [self.base.step(e) for e in uses[0][1]], "used", [f"page {s.address if s.address != '/' else '/home'}" for s, _ in uses[:5]],
+                              hint="Which pages need it?"))
+            facts += [self.operation(symbol, op, chain) for op, chain in work]
+            yield self.question("change", 2, f"Suppose {self.base.label(symbol)} did nothing any more. What would stop working, and why?",
+                                f"what {self.base.label(symbol)} does, and what its callers do with it", facts, [symbol, *callers], [symbol, *callers])
 
     def changes(self) -> Iterator[OpenQuestion]:
         """What depends on this function?"""
@@ -230,15 +284,16 @@ class OpenBuilder:
         if op.api == "MyBatis":  # the target is the class that holds the queries, not a table
             does = f"can {VERBS.get(op.action, 'use')} the database through `{op.target}`"
         path = [start, *(e.dst for e in chain[:1]), *([op.caller] if len(chain) > 1 else [])]
-        return Fact(f"{self.called(path)}{', which' if chain else ''} {does}.", [*map(self.base.step, chain), self.base.at(op.path, op.line)],
+        first = ON_PAGE.get(chain[0].kind, "calls") if chain else ""
+        return Fact(f"{self.called(path, first)}{', which' if chain else ''} {does}.", [*map(self.base.step, chain), self.base.at(op.path, op.line)],
                     "operation", [self.name(s) for s in path], op.action, op.target)
 
-    def called(self, symbols: list[str]) -> str:
+    def called(self, symbols: list[str], verb: str = "calls") -> str:
         """`a` calls `b`, which leads to `c`. Functions with the same name are told apart by their file."""
         names = [self.name(s) for s in symbols]
         shown = ["The handler" if not self.base.named(s) else self.base.label(s) if names.count(n) > 1 else f"`{n}`"
                  for s, n in zip(symbols, names, strict=True)]
-        return shown[0] + "".join(f"{link}{name}" for link, name in zip((" calls ", ", which leads to "), shown[1:], strict=False))
+        return shown[0] + "".join(f"{link}{name}" for link, name in zip((f" {verb} ", ", which leads to "), shown[1:], strict=False))
 
     def question(self, kind: str, level: int, prompt: str, topic: str, facts: list[Fact], functions: list[str],
                  about: list[str]) -> OpenQuestion:

@@ -176,6 +176,15 @@ def output(name: str, given: str) -> str:
         found = Study(OpenBuilder(space)).findings()
         caption = "What an interviewer would ask about the example shop"
         text = "\n\n".join("\n".join([f"{f.text} {f.ask}", *(f"    {e.path}:{e.line}  {e.text}" for e in f.evidence)]) for f in found)
+    elif name == "guide":
+        from codetrace.guide import Guide
+        from codetrace.open_questions import OpenBuilder
+        from codetrace.study import Study
+
+        builder = OpenBuilder(space)
+        told = Guide(Study(builder), build_questions(space), builder.build()).build()
+        caption = "How the example shop is explained"
+        text = "\n\n".join("\n".join([s["title"], *(f"    {line}" for line in s["text"])]) for s in told["story"])
     elif name == "plan":
         sys.path.insert(0, str(ROOTS["server"]))
         from datetime import date

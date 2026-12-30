@@ -92,6 +92,16 @@ def test_weak_questions_come_back(ada, shop, roles):
     assert answer["question_id"] in {a["question_id"] for a in read(ada, start(ada, shop, count=3))}
 
 
+def test_questions_that_nobody_has_seen_come_first(ada, shop):
+    """Also if the earlier ones were never answered, as when somebody only looks at them."""
+    first, second = ({a["question_id"] for a in read(ada, start(ada, shop, count=8))} for _ in range(2))
+    assert len(first) == len(second) == 8 and not first & second
+
+
+def test_a_short_quiz_does_not_always_hold_the_same_kinds(ada, shop):
+    assert len({a["kind"] for _ in range(8) for a in read(ada, start(ada, shop, count=1))}) > 2
+
+
 # --- written answers --------------------------------------------------
 
 

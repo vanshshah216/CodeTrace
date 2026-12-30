@@ -8,12 +8,13 @@ from collections import Counter, defaultdict
 from dataclasses import asdict
 from pathlib import Path
 
-from .analyze import open_workspace
+from .analyze import Workspace, open_workspace
 from .discover import is_test
 from .flows import build_flows
+from .guide import Guide
 from .ingest import extract_zip
 from .open_questions import OpenBuilder
-from .questions import build_questions
+from .questions import Question, build_questions
 from .quiz import plain
 from .redact import redact
 from .study import Study
@@ -36,11 +37,15 @@ def report_of_zip(archive: str) -> dict:
 
 def build_report(root: Path | str) -> dict:
     started = time.perf_counter()
-    space = open_workspace(root)
+    return report_on(open_workspace(root), started)
+
+
+def report_on(space: Workspace, started: float) -> dict:
     project = space.project
     builder = OpenBuilder(space)
     study = Study(builder)
     questions = {q.id: q for q in (*builder.build(), *study.questions())}
+    quiz = [q for q in map(safe, build_questions(space)) if q]
     return clean({
         "overview": {
             "summary": summary(project),
@@ -48,12 +53,20 @@ def build_report(root: Path | str) -> dict:
             "routes": routes(project),
             "models": models(project),
             "findings": [asdict(f) for f in study.findings()],
+            "guide": Guide(study, quiz, questions.values()).build(),
             "seconds": round(time.perf_counter() - started, 1),
         },
         "files": files(space),
-        "quiz": [q.to_dict() for q in build_questions(space)],
+        "quiz": [q.to_dict() for q in quiz],
         "open": [q.to_dict() for q in questions.values()],
     })
+
+
+def safe(question: Question) -> Question | None:
+    """Without secrets in its code and options. None if the options can't be told apart then."""
+    question.code, question.prompt, question.explanation = (redact(t)[0] for t in (question.code, question.prompt, question.explanation))
+    question.options = [redact(o)[0] for o in question.options]
+    return question if len(set(question.options)) == len(question.options) else None
 
 
 def summary(project) -> dict:
@@ -127,7 +140,7 @@ def files(space) -> list[dict]:
             })
     return [{
         "path": f["path"], "language": f["language"], "lines": f["lines"], "test": f["test"],
-        "text": redact("\n".join(space.lines(f["path"])))[0][:MAX_TEXT],
+        "text": "\n".join(space.safe_lines(f["path"]))[:MAX_TEXT],
         "symbols": sorted(symbols[f["path"]], key=lambda s: s["line"]),
     } for f in project.files]
 

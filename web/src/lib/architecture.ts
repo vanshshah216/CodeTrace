@@ -8,7 +8,7 @@ export type Picture = { columns: string[]; boxes: Box[]; links: Link[]; rows: nu
 const MOST = 9; // boxes in a column. The rest is counted in one box
 
 /** Four columns, from the screen to the database. Only what the analyzer found is drawn. */
-export function architecture({ routes, models }: Overview): Picture {
+export function architecture({ routes, models, guide }: Overview): Picture {
   const seen = [new Map<string, number>(), new Map<string, number>(), new Map<string, number>(), new Map<string, number>()] as const;
   const links = new Map<string, Link>();
   const add = (column: 0 | 1 | 2 | 3, name: string) => {
@@ -29,6 +29,12 @@ export function architecture({ routes, models }: Overview): Picture {
       if (file !== handler) link(handler, file);
       if (seen[3].has(use.target)) link(file, add(3, use.target));
     }
+  }
+
+  // Pages that ask a hosted database themselves, without a request to the project's own server.
+  for (const screen of guide?.screens ?? []) {
+    const page = split(screen.component).path;
+    for (const table of new Set([...screen.reads, ...screen.changes])) if (seen[3].has(table)) link(add(0, page), add(3, table));
   }
 
   const boxes: Box[] = [];
@@ -70,21 +76,29 @@ export function architecture({ routes, models }: Overview): Picture {
 function untangle(boxes: Box[], links: Link[]) {
   const byId = new Map(boxes.map((box) => [box.id, box]));
   for (const [column, beside] of [
-    [2, 1],
-    [3, 2],
-    [0, 1],
-  ]) {
+    [2, [1]],
+    [0, [1]],
+    [3, [2, 0]],
+  ] as const) {
     const height = new Map<Box, number>();
     const moving = boxes.filter((box) => box.column === column && !box.hidden);
     for (const box of moving) {
       const rows = links.flatMap(({ from, to }) => {
         const other = byId.get(from === box.id ? to : to === box.id ? from : "");
-        return other && other.column === beside ? [other.row] : [];
+        return other && beside.some((one) => one === other.column) ? [other.row] : [];
       });
       height.set(box, rows.length ? rows.reduce((sum, row) => sum + row, 0) / rows.length : box.row + boxes.length);
     }
     moving.sort((a, b) => (height.get(a) ?? 0) - (height.get(b) ?? 0) || a.row - b.row);
-    for (const [row, box] of moving.entries()) box.row = row;
+    let next = 0;
+    for (const box of moving) {
+      const from = links.filter((link) => link.to === box.id).map((link) => byId.get(link.from));
+      // Only pages use this table. Not above the first of them, or the line would run behind the boxes of the server.
+      const direct = column === 3 && from.length > 0 && from.every((one) => one?.column === 0);
+      box.row = direct ? Math.max(next, Math.min(...from.map((one) => one?.row ?? 0))) : next;
+      next = box.row + 1;
+    }
+    for (const box of boxes) if (box.column === column && box.hidden) box.row = next;
   }
 }
 

@@ -42,3 +42,27 @@ def test_a_python_chain_over_several_lines_is_one_operation():
     })
     assert [(o.action, o.target) for o in project.db_ops] == [("read", "Order")]
     assert project.db_ops[0].line in (5, 6)
+
+
+def test_a_prisma_client_with_another_name():
+    client = {"lib/db.ts": "import { PrismaClient } from '@prisma/client';\nexport const db = new PrismaClient();\n"}
+    use = {"a.ts": "import { db } from './lib/db';\nexport async function f() { await db.post.create({}); await db.post.delete({}); }\n"}
+    assert operations(client | use) == [("write", "post"), ("delete", "post")]
+    assert operations(use) == []
+
+
+def test_what_happens_to_a_table_of_supabase():
+    assert operations({"a.ts": "async function f() {\n  await supabase.from('a').select('*').eq('x', 1);\n  await supabase.from('b').insert({}).select();\n"
+                               "  await supabase\n    .from('c')\n    .delete().eq('x', 1);\n  await supabase.from('d').upsert({});\n}"}) == [
+        ("read", "a"), ("write", "b"), ("delete", "c"), ("write", "d")]
+
+
+def test_two_chains_in_one_line_are_not_mixed_up():
+    line = "async function f() { await Promise.all([supabase.from('a').select('*'), supabase.from('b').%s]); }"
+    assert operations({"a.ts": line % "insert({})"}) == [("query", "a"), ("query", "b")]
+    assert operations({"a.ts": line % "select('x')"}) == [("read", "a"), ("read", "b")]
+
+
+def test_the_usual_schema_is_not_part_of_the_name():
+    assert operations({"a.py": "def f(c):\n    c.execute('INSERT INTO public.books VALUES (1)')\n    c.execute('SELECT * FROM books')\n"}) == [
+        ("write", "books"), ("read", "books")]

@@ -19,6 +19,9 @@ def test_a_zip_becomes_a_project(ada, shop, roles):
     assert project["questions"]["quiz"] > 3 and project["questions"]["open"] > 5
     assert {r["pattern"] for r in project["overview"]["routes"]} == {"/api/orders", "/api/products", "/api/products/:id"}
     assert "Express" in {t["name"] for t in project["overview"]["technologies"]}
+    guide = project["overview"]["guide"]
+    assert [s["id"] for s in guide["story"]][:2] == ["server", "data"] and guide["example"]["steps"] and guide["about"] is None
+    assert {f["path"] for part in guide["parts"] for f in part["files"]} == set(FILES)
     listed = ada("GET", "/projects", 200)[0]
     assert listed["summary"]["files"] == len(FILES) and "overview" not in listed
     with roles["owner"]() as db:

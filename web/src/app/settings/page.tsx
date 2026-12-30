@@ -122,8 +122,15 @@ export default function SettingsPage() {
             <ChangePassword />
           </Card>
           <Card>
+            <h2 className="mb-1 text-xl">Where your answers are</h2>
+            <p className="text-soft">
+              Your answers, marks and projects are saved in the database of CodeTrace, on the computer where it runs. Your browser keeps
+              none of them. Nothing goes to an AI unless you allow it for a project. The ZIP file itself is deleted after the import.
+            </p>
+          </Card>
+          <Card>
             <h2 className="mb-1 text-xl">Delete account</h2>
-            <p className="mb-5 text-soft">Removes everything that belongs to you.</p>
+            <p className="mb-5 text-soft">Removes everything that belongs to you. Daily backups keep a copy for up to two more weeks.</p>
             <Button look="danger" onClick={() => setLeaving(true)}>
               Delete my account
             </Button>

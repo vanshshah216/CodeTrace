@@ -3,12 +3,12 @@
 <p class="lead" markdown="1">Milestone 2 of the interview platform: how `codetrace quiz` writes questions about a project and proves the answers, where each part of the code is, and why it works that way.</p>
 
 <div class="box" markdown="1">
-**In short.** Milestone 1 built a map of a project. Milestone 2 turns that map into a quiz. There are 12 kinds of question. In four of them, the program changes one thing in a copy of your code and asks what breaks.
+**In short.** Milestone 1 built a map of a project. Milestone 2 turns that map into a quiz. There are 21 kinds of question. In four of them, the program changes one thing in a copy of your code and asks what breaks.
 
 The program works out every answer itself. It uses no AI and never runs the project. If it can't prove an answer, it doesn't ask the question.
 </div>
 
-**How to use this guide.** Read sections 1 to 4 first. They explain the idea without much code. Then read sections 5 to 9 with the code open beside you. Section 12 has the design questions an interviewer is likely to ask. Section 13 lists every function.
+**How to use this guide.** Read sections 1 to 4 first. They explain the idea without much code. Then read sections 5 to 10 with the code open beside you. Section 13 has the design questions an interviewer is likely to ask. Section 14 lists every function.
 
 Code places look like this: [[matching.py:choose]]. That means the file `matching.py`, line {{line matching.py choose}}, inside `analyzer/src/codetrace/`. Line numbers are those of the code after the security check on 24 December 2026.
 
@@ -39,21 +39,24 @@ All of these files are in `analyzer/src/codetrace/`:
 | `reach.py` | {{lines reach.py}} | Says what a function certainly reaches, and what it might reach |
 | `matching.py` | {{lines matching.py}} | Says which route gets a request when several fit |
 | `questions.py` | {{lines questions.py}} | Writes eight kinds of question |
+| `screens.py` | {{lines screens.py}} | Finds the pages of a website, and what is behind each of them |
+| `parts.py` | {{lines parts.py}} | Writes nine more kinds: pages, tables, components, effects, replies, settings, packages |
 | `drills.py` | {{lines drills.py}} | Writes four kinds of “break it” question |
 | `syntax.py` | {{lines syntax.py}} | Finds whole statements and operators, for the drills |
 | `quiz.py` | {{lines quiz.py}} | Chooses questions, asks them and checks replies |
 
 Two files from Milestone 1 got new parts: `analyze.py` has the `Workspace` ([[analyze.py:Workspace]]), and `cli.py` has the `quiz` command ([[cli.py:quiz]]).
 
-The tests are in `analyzer/tests/`: `test_reach.py`, `test_questions.py` and `test_quiz.py`.
+The tests are in `analyzer/tests/`: `test_reach.py`, `test_questions.py`, `test_parts.py` and `test_quiz.py`.
 
 This is how the parts work together:
 
 1. `Workspace` holds the map from Milestone 1 and the source code.
 2. `Builder` in `questions.py` goes through the map and tries to write every kind of question.
 3. For each option it asks `reach.py` or `matching.py` for proof.
-4. `Drills` in `drills.py` does the same, but compares the map with the map of a changed copy.
-5. `quiz.py` picks a mix and asks you.
+4. `Parts` in `parts.py` does the same for pages, tables and everything else that isn't a request to a server.
+5. `Drills` in `drills.py` compares the map with the map of a changed copy.
+6. `quiz.py` picks a mix and asks you.
 
 ## 3. The key idea: prove both sides
 
@@ -92,7 +95,9 @@ The question is simply not asked. This costs questions, but it avoids wrong answ
 
 Some code chooses a function while it runs, such as `actions[name]()`. Reading the code can't show which function that is. Then `may` is marked `opaque`, which means “not see-through”, and no wrong option can be proven from it.
 
-## 4. The twelve kinds of question
+## 4. The kinds of question
+
+These twelve came first. Section 9 has nine more.
 
 | Kind | Asks | Where |
 |---|---|---|
@@ -306,7 +311,37 @@ It can also remove a `!`, `not` or `await`. The operator is found through the sy
 
 The first three drills build the map once per change. So each of them stops after 12 questions (`PER_KIND`). A project with 303,000 lines takes about a minute. The whole quiz is made in the separate process from Milestone 1, which is stopped after 3 minutes.
 
-## 9. The quiz: quiz.py
+## 9. Questions for every kind of project: screens.py, parts.py {: .new }
+
+**Files:** `screens.py` and `parts.py`. **Start reading at:** [[parts.py:Parts.build]].
+
+**Why they were added.** The first twelve kinds almost all start from a request to a server. A website that asks a hosted database directly, such as Supabase, has hardly any. One real project had 13 pages, 13 tables and one request. It got only five quiz questions, so every practice felt the same. Now it gets more than 60.
+
+`Screens` ([[screens.py:Screens]]) finds the pages. In Next.js the folders decide the address, and in React Router a `<Route>` does. For each page it follows only proven links to what the page reads, changes, sends and shows.
+
+| Kind | Asks | Where |
+|---|---|---|
+| Page | Which component shows this address? | [[parts.py:Parts.pages]] |
+| Page data | Which pages use this table? | [[parts.py:Parts.page_data]] |
+| Page request | Which pages can send this request? | [[parts.py:Parts.page_requests]] |
+| Table | A table changes. Which functions use it? | [[parts.py:Parts.tables]] |
+| Component | A component needs a new property. Who shows it? | [[parts.py:Parts.components]] |
+| Effect | Which value makes this effect run again? | [[parts.py:Parts.effects]] |
+| Reply | Which status does the browser get if this is true? | [[parts.py:Parts.replies]] |
+| Setting | A setting is missing. Which files read it? | [[parts.py:Parts.missing_settings]] |
+| Package | A package is replaced. Which files import it? | [[parts.py:Parts.replaced_packages]] |
+
+The rule stays the same: a right option has a proof, and a wrong one is impossible. Three examples of what that means:
+
+- **Effect.** If `long` is computed from `search`, a change of `search` also changes `long`. So `search` can't be a wrong option next to `long`, and the question isn't asked.
+- **Reply.** If the project has its own error handler, a 404 could still become something else. Then the question isn't asked.
+- **Page data.** `/books` as the only address with that word would give the answer away. Then the question isn't asked either.
+
+**Against repetition.** At most 12 questions of each kind are kept, and at most two with the same right answer. The quiz also mixes the kinds in a different order each time ([[quiz.py:pick]]).
+
+**What is left out.** Parts that were copied into the project, such as the buttons of shadcn/ui, were not written by the author. `ready_made` ([[discover.py:ready_made]]) recognises them by their names, and nothing is asked about them.
+
+## 10. The quiz: quiz.py
 
 **File:** `quiz.py`. **Start reading at:** [[quiz.py:run]].
 
@@ -332,7 +367,7 @@ Useful options:
 | `--seed 1` | Chooses the same questions each time |
 | `--json questions.json` | Saves all questions to a file. The website can use this later |
 
-## 10. What changed in the Milestone 1 code
+## 11. What changed in the Milestone 1 code
 
 | Change | Why |
 |---|---|
@@ -344,7 +379,7 @@ Useful options:
 
 Testing Milestone 2 also found a crash in Milestone 1. Ordinary code such as `df = df.dropna()` made the program run in circles. It is fixed.
 
-## 11. How it was tested
+## 12. How it was tested
 
 ### Small tests
 
@@ -374,6 +409,10 @@ The wrong answer was a “removed check” question. The code used the check thr
 
 The first two checks were also given wrong input on purpose, to make sure that they notice mistakes. The scripts are `check_routing.py` and `check_callers.py` in `analyzer/eval/`.
 
+### The nine newer kinds
+
+They were tried on 27 projects. About 90 random samples were compared with the code by hand, and clumsy ones were repaired. In a second sample of 40 after the repairs, no wrong answer was found. These projects had been used before, so this is a weaker proof than the two rounds above.
+
 ### Limits
 
 - **“Proven” depends on the rules in `reach.py`.** A way to hide a call that nobody thought of could still cause a wrong option.
@@ -386,7 +425,7 @@ The first two checks were also given wrong input on purpose, to make sure that t
 
 All numbers are in `docs/04-question-accuracy.md`.
 
-## 12. Questions you may be asked
+## 13. Questions you may be asked
 
 ### Why doesn't an AI write the questions?
 
@@ -424,8 +463,8 @@ One question didn't say which of three checks was removed. The computed answer w
 
 Ask real students to try it and measure which questions teach something. Then add support for Prisma, because many student projects use it.
 
-## 13. Every function, by file {: #reference .new }
+## 14. Every function, by file {: #reference .new }
 
 The number is the line where the function starts. The files are in `analyzer/src/codetrace/`. Names that start with `_` are only used inside their own file.
 
-::: reference reach.py matching.py questions.py drills.py syntax.py quiz.py
+::: reference reach.py matching.py questions.py screens.py parts.py drills.py syntax.py quiz.py

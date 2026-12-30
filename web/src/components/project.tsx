@@ -2,6 +2,7 @@
 
 import {
   BookOpen,
+  BookText,
   CalendarDays,
   Code,
   FileText,
@@ -39,6 +40,7 @@ const PLACES = [
     name: "Understand",
     items: [
       ["", "Overview", Waypoints],
+      ["/explained", "Whole project", BookText],
       ["/requests", "Requests", RouteIcon],
       ["/code", "Code", Code],
       ["/technologies", "Technologies", BookOpen],

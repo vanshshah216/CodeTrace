@@ -53,7 +53,7 @@ export default function PracticeRoom() {
   // In an interview the next question comes at once, and all feedback at the end.
   const goOn = useEffectEvent(async (id: string) => {
     const answer = answers.find((one) => one.id === id);
-    if (answer?.state === "done" && answer.score === 1 && answer.kind === "request") {
+    if (answer?.state === "done" && answer.score === 1 && ["request", "page"].includes(answer.kind)) {
       await api("POST", `/answers/${answer.id}/harder`).catch(() => {}); // it has none, or it was already asked
       await mutate();
     }
@@ -166,7 +166,7 @@ function NextStep({ answer, last, next, harder }: { answer: Answer; last: boolea
       <Button look="main" onClick={next}>
         {last ? "Finish" : "Next question"} <ArrowRight className="size-4" aria-hidden />
       </Button>
-      {answer.kind === "request" && answer.form === "open" && answer.score === 1 && (
+      {["request", "page"].includes(answer.kind) && answer.form === "open" && answer.score === 1 && (
         <Button onClick={harder}>Ask me something harder</Button>
       )}
     </div>

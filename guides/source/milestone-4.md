@@ -10,7 +10,7 @@ The most important decision: the part that opens files from strangers has no int
 
 **How to use this guide.** Read sections 1 to 3 first. Then pick one request and follow it through the code, as section 4 does. Section 12 has questions an interviewer may ask you. Section 13 lists every function.
 
-Code places look like this: [[server/jobs.py:borrow]]. Files that start with `server/` are in `server/src/codetrace_server/`. The others are in `analyzer/src/codetrace/`. Line numbers are those of the code on 29 December 2026.
+Code places look like this: [[server/jobs.py:borrow]]. Files that start with `server/` are in `server/src/codetrace_server/`. The others are in `analyzer/src/codetrace/`. Line numbers are those of the code on 30 December 2026.
 
 CONTENTS
 
@@ -61,6 +61,7 @@ Everything the website shows comes from here:
 | `server/config.py`, `logs.py`, `status.py`, `errors.py` | | Settings, log lines, “is everything all right?”, errors for users |
 | `report.py` | {{lines report.py}} | In the analyzer: everything a website needs about a project |
 | `study.py` | {{lines study.py}} | In the analyzer: technologies, system design, points to check |
+| `guide.py` | {{lines guide.py}} | In the analyzer: the whole project explained in sentences |
 
 The tools: *FastAPI* for the addresses, *SQLAlchemy* for the database, *Alembic* for changes of the tables, *PostgreSQL 17* for everything that is stored.
 
@@ -145,7 +146,7 @@ The limits against guessing are in `slow_down` ([[server/api/accounts.py:slow_do
 
 **Files:** `server/api/practice.py`, `server/grading.py`. **Start reading at:** [[server/api/practice.py:start]].
 
-`start` chooses the questions. Up to half of the places go to weak and due questions, the rest to new ones, and easy ones come first. A mock interview always begins with “Tell me about this project”, as real ones do.
+`start` chooses the questions. Up to half of the places go to weak and due questions, the rest to new ones. Questions that you have never seen come before those that you saw but didn't answer ([[server/api/practice.py:shown]]). A mock interview always begins with “Tell me about this project”, as real ones do.
 
 An answer goes through these states:
 
@@ -194,11 +195,32 @@ An interview isn't only about facts in the code. `study.py` adds four things, an
 
 The text says “no check runs before the handler”, not “this is a security hole”. The handler could check it itself. What the program can't prove, it asks.
 
-## 11. How it was tested
+## 11. The whole project explained: guide.py {: .new }
+
+**File:** `guide.py` in the analyzer. **Start reading at:** [[guide.py:Guide.build]].
+
+The page “Whole project” explains a project in sentences. No AI writes them. Each sentence is a pattern that is filled with counted facts, and it comes with the lines that prove it:
+
+::: output guide | -
+
+| Part | What it says | Where |
+|---|---|---|
+| About | The project's own words: its README, or the title of its website | [[guide.py:Guide.about]] |
+| How it works | Pages, server, data, protection, and what is outside | [[guide.py:Guide.pages]] and the four functions after it |
+| One way through it | One request or page, step by step | [[guide.py:Guide.example]] |
+| Every page | What it shows, reads, changes and can send | [[guide.py:Guide.screen]] |
+| Every part | What each file is for | [[guide.py:Guide.sentence]] |
+| What to read first | The files that explain the most | [[guide.py:Guide.first]] |
+
+**The careful words matter.** “Nothing was found that uses it” is true. “It is unused” could be false, because something outside the code could use it. The sentence “only reading was found” is left out as soon as one unclear call could also write.
+
+**What a README may do.** It is a text by a stranger. It is shown as plain text, without links and without e-mail addresses, at most 600 characters. Instructions and advertisements are skipped. A README with 50,000 open brackets kept the first version busy for ten seconds. Now every pattern has a limit, and a test tries 13 texts like that.
+
+## 12. How it was tested
 
 | Check | Result |
 |---|---|
-| 144 automatic tests, with a real PostgreSQL and the real, limited logins | All pass |
+| 146 automatic tests, with a real PostgreSQL and the real, limited logins | All pass |
 | 41 protections removed one at a time, to see whether the tests notice (`checks/weaken.py`) | All 41 noticed |
 | 1,970 requests with hostile values to all 35 addresses | One weakness found and fixed |
 | 20 people at the same time (`checks/load.py`), on one laptop | 139 requests per second, no error, 95 of 100 replies in under 0.36 s |
@@ -206,7 +228,7 @@ The text says “no check runs before the handler”, not “this is a security 
 
 What isn't known: how it behaves on a rented server with many real people, and whether the AI's marks are good (see the guide of Milestone 3).
 
-## 12. Questions you may be asked {: .new }
+## 13. Questions you may be asked {: .new }
 
 ### Why is the analysis not done inside the API?
 
@@ -236,8 +258,8 @@ Jobs take seconds. Asking every second or two is simple, works through every pro
 
 Limits count by address, and the address comes in a header that a visitor can invent. Next.js passed an invented address on. So Caddy now stands in front and replaces it. The guide of Milestone 6 tells the rest.
 
-## 13. Every function, by file {: #reference .new }
+## 14. Every function, by file {: #reference .new }
 
 The number is the line where the function starts.
 
-::: reference server/main.py server/api/common.py server/api/accounts.py server/api/projects.py server/api/practice.py server/api/preparation.py server/db.py server/jobs.py server/worker.py server/grading.py server/progress.py server/security.py server/limits.py server/setup.py server/status.py server/config.py server/logs.py server/errors.py server/__main__.py report.py study.py
+::: reference server/main.py server/api/common.py server/api/accounts.py server/api/projects.py server/api/practice.py server/api/preparation.py server/db.py server/jobs.py server/worker.py server/grading.py server/progress.py server/security.py server/limits.py server/setup.py server/status.py server/config.py server/logs.py server/errors.py server/__main__.py report.py study.py guide.py

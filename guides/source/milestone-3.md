@@ -12,7 +12,7 @@ The AI never decides what is true. It must quote your words for each verdict, an
 
 **How to use this guide.** Read sections 1 to 3 first. They hold the idea. Then read sections 4 to 9 with the code open beside you. Section 11 has questions an interviewer may ask you. Section 12 lists every function.
 
-Code places look like this: [[grade.py:check]]. That means the file `grade.py`, line {{line grade.py check}}, inside `analyzer/src/codetrace/`. Line numbers are those of the code on 29 December 2026.
+Code places look like this: [[grade.py:check]]. That means the file `grade.py`, line {{line grade.py check}}, inside `analyzer/src/codetrace/`. Line numbers are those of the code on 30 December 2026.
 
 CONTENTS
 
@@ -68,12 +68,13 @@ The way of one answer:
 
 **File:** `open_questions.py`. **Start reading at:** [[open_questions.py:OpenBuilder.requests]].
 
-There are three kinds in the terminal. The website adds more, see the guide of Milestone 4.
+There are four kinds in the terminal. The website adds more, see the guide of Milestone 4.
 
 | Kind | The question | Built in |
 |---|---|---|
 | `request` | What happens when someone sends this request? | [[open_questions.py:OpenBuilder.requests]] |
 | `change` | Suppose this function did nothing any more. What would stop working? | [[open_questions.py:OpenBuilder.changes]] |
+| `page` | Explain this page. Which component shows it, and where does its data come from? | [[open_questions.py:OpenBuilder.pages]] |
 | `choice` | Why did you choose this technology? | [[open_questions.py:OpenBuilder.choices]] |
 
 A fact is a sentence with its proof:

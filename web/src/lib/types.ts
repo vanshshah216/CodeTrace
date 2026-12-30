@@ -61,12 +61,37 @@ export type Route = {
 export type Model = { name: string; read: number; write: number; delete: number; query: number; functions: string[] };
 export type Finding = { kind: string; text: string; ask: string; evidence: Place[] };
 
+export type Section = { id: string; title: string; text: string[]; evidence: Place[]; skill: string };
+export type Screen = {
+  address: string;
+  also: string[];
+  component: string;
+  path: string;
+  line: number;
+  shows: string[];
+  reads: string[];
+  changes: string[];
+  sends: string[];
+};
+/** The explanation of the whole project. Made only from what the analyzer proved. */
+export type Guide = {
+  about: Place | null;
+  story: Section[];
+  example: { kind: "request" | "page"; name: string; about: string; steps: { text: string; evidence: Place[] }[] } | null;
+  screens: Screen[];
+  commands: { run: string; folder: string; does: string }[];
+  settings: { name: string; places: Place[] }[];
+  parts: { name: string; about: string; total: number; files: { path: string; text: string }[] }[];
+  first: Place[];
+};
+
 export type Overview = {
   summary: Summary;
   technologies: Technology[];
   routes: Route[];
   models: Model[];
   findings: Finding[];
+  guide?: Guide; // missing in projects from before this existed
   seconds: number;
 };
 

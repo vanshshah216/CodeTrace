@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import random
+import uuid
+from collections import defaultdict
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
@@ -24,13 +26,14 @@ from .common import Body, Db, Me, MyAnswer, MyPractice, MyQuestion, Ready
 router = APIRouter()
 MODES = {
     "quiz": ("quiz", ()),
-    "open": ("open", ("request", "change", "choice")),
-    "interview": ("open", ("pitch", "request", "change", "choice", "design", "technology")),
+    "open": ("open", ("request", "page", "change", "choice")),
+    "interview": ("open", ("pitch", "request", "page", "change", "choice", "design", "technology")),
     "design": ("open", ("design",)),
     "technology": ("open", ("technology",)),
     "introduction": ("open", ("pitch",)),
     "weak": ("", ()),
 }
+EXPLAINABLE = ("request", "page", "change")
 STEP = 10  # between positions, so that a harder question fits in
 TEXT = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_ANSWER)]
 
@@ -85,16 +88,17 @@ def start(wanted: Wanted, project: Ready, me: Me, db: Db) -> dict:
         single = func.unnest(Question.about).column_valued("single")
         fits = or_(single == wanted.about, func.starts_with(single, wanted.about + "::"), single.endswith(": " + wanted.about, autoescape=True))
         pool = pool.where(select(single).where(fits).exists())
-    known, now = history(db, project), datetime.now(UTC)
-    groups: dict[int, list[Question]] = {0: [], 1: [], 2: []}
+    known, now, seen = history(db, project), datetime.now(UTC), shown(db, project)
+    groups: dict[tuple[int, int], list[Question]] = defaultdict(list)
     for question in db.scalars(pool.order_by(Question.key)):
-        groups[progress.wanted(known.get(str(question.id)), now)].append(question)
-    if wanted.mode == "weak":
-        groups = {0: groups[0], 1: [], 2: []}
+        need = progress.wanted(known.get(str(question.id)), now)
+        if need == 0 or wanted.mode != "weak":
+            # A question that was shown but not answered is still new. The ones that nobody has seen yet go first.
+            groups[need, seen.get(question.id, 0) if need else 0].append(question)
     # "Tell me about this project" is how real interviews begin, however often it went well.
     first = [q for group in groups.values() for q in group if q.kind == "pitch"][:1] if wanted.mode == "interview" else []
-    groups = {name: [q for q in group if q not in first] for name, group in groups.items()}
-    chosen = first + choose(groups, wanted.count - len(first))
+    again = [q for q in groups.pop((0, 0), []) if q not in first]
+    chosen = first + choose(again, [[q for q in groups[key] if q not in first] for key in sorted(groups)], wanted.count - len(first))
     if not chosen:
         text = "Nothing is weak or due right now." if wanted.mode == "weak" else "No question fits. Nothing about this could be proven well enough."
         raise Problem(404, text)
@@ -106,12 +110,18 @@ def start(wanted: Wanted, project: Ready, me: Me, db: Db) -> dict:
     return {"id": practice.id}
 
 
-def choose(groups: dict[int, list[Question]], count: int) -> list[Question]:
-    """Up to half of the places go to weak and due questions, the rest first to new ones. Easy ones come first."""
+def shown(db: Session, project: Project) -> dict[uuid.UUID, int]:
+    """How often each question was asked, answered or not."""
+    rows = select(Answer.question_id, func.count()).join(Practice).where(Practice.project_id == project.id).group_by(Answer.question_id)
+    return {question: number for question, number in db.execute(rows)}
+
+
+def choose(again: list[Question], others: list[list[Question]], count: int) -> list[Question]:
+    """Up to half of the places go to weak and due questions, the rest to the others in their order. Easy ones come first."""
     seed = random.SystemRandom().randrange(1 << 30)
-    chosen = pick(list(groups[0]), (count + 1) // 2 if groups[1] or groups[2] else count, seed)
-    for group in (1, 2, 0):
-        chosen += pick([q for q in groups[group] if q not in chosen], count - len(chosen), seed)
+    chosen = pick(again, (count + 1) // 2 if any(others) else count, seed)
+    for group in (*others, again):
+        chosen += pick([q for q in group if q not in chosen], count - len(chosen), seed)
     return sorted(chosen, key=lambda q: q.level)
 
 
@@ -144,7 +154,7 @@ def show(answer: Answer, question: Question, disputes: set) -> dict:
     if answer.state in ("self", "done", "failed"):
         found["facts"] = grading.facts_of(body)
         found["marks"] = answer.marks
-        found["explainable"] = bool(body["code"]) and question.kind in ("request", "change")
+        found["explainable"] = bool(body["code"]) and question.kind in EXPLAINABLE
     return found
 
 
@@ -253,7 +263,7 @@ def save(answer: Answer, values: dict) -> None:
 def go_deeper(answer: MyAnswer, db: Db) -> dict:
     """After a complete answer: what if one of the functions in it did nothing any more?"""
     question = db.get(Question, answer.question_id)
-    if answer.state != "done" or answer.score != 1 or question.kind != "request" or answer.position % STEP:
+    if answer.state != "done" or answer.score != 1 or question.kind not in ("request", "page") or answer.position % STEP:
         raise Problem(409, "This is for complete answers.")
     asked = select(Answer.question_id).where(Answer.practice_id == answer.practice_id)
     pool = db.scalars(select(Question).where(Question.project_id == question.project_id, Question.kind == "change", Question.form == "open", Question.id.not_in(asked)))
@@ -276,7 +286,7 @@ def explain(question: MyQuestion, me: Me, db: Db) -> dict:
     allowed = db.scalar(select(Project.ai_allowed).where(Project.id == question.project_id))
     if not allowed or not db.scalar(select(AiKey.service).where(AiKey.user_id == me.id)):
         raise Problem(409, "An explanation needs an AI. Add a key in the settings and allow it for this project.")
-    if question.form != "open" or question.kind not in ("request", "change") or not question.body["code"]:
+    if question.form != "open" or question.kind not in EXPLAINABLE or not question.body["code"]:
         raise Problem(422, "There is no code to explain here.")
     question.explanation = {"waiting": True}
     jobs.add(db, "explain", me.id, question.project_id, question.id)

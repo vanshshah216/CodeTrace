@@ -83,6 +83,24 @@ test("import a project", async () => {
   await look(page, "08-overview");
 });
 
+test("read the whole project explained", async () => {
+  await open("Whole project");
+  await heading("The whole project, explained");
+  for (const name of ["How it works", "One way through the whole project", "Every part of the code"])
+    await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+  await look(page, "08b-whole-project");
+  await page.getByRole("searchbox", { name: /^Search files/ }).fill("models");
+  await expect(page.locator("#parts li").first()).toContainText(/models/i);
+  await page.getByRole("searchbox", { name: /^Search files/ }).fill("nothing-like-this");
+  await expect(page.getByText("Nothing here fits")).toBeVisible();
+  await page.locator("#example").getByRole("button", { name: "Let me explain it" }).click();
+  await page.waitForURL("**/practice/*");
+  await heading(/Explain|What happens/);
+  await page.goto(`/projects/${project}/explained`);
+  await page.locator("#example").getByRole("link", { name: /:\d+$/ }).first().click();
+  await page.waitForURL(/\/code\?path=.+&line=\d+/);
+});
+
 test("follow a request to the database, and into the code", async () => {
   await open("Requests");
   await heading("Requests");

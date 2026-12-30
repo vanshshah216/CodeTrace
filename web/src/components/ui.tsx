@@ -3,7 +3,7 @@
 import { ArrowUpRight, LoaderCircle, X } from "lucide-react";
 import Link from "next/link";
 import { type ComponentProps, Fragment, type ReactNode, useEffect, useId, useRef } from "react";
-import { pieces } from "@/lib/text";
+import { pieces, short } from "@/lib/text";
 import type { Covered, Place } from "@/lib/types";
 
 const looks = {
@@ -87,7 +87,7 @@ export function Evidence({ places, project, most = 6 }: { places: Place[]; proje
   return (
     <ul className="grid gap-px overflow-hidden rounded-lg border border-line bg-line text-[0.8125rem]">
       {places.slice(0, most).map((place) => {
-        const name = `${place.path.split("/").pop()}:${place.line}`;
+        const name = `${short(place.path)}:${place.line}`;
         return (
           <li key={`${place.path}:${place.line}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 bg-card px-3 py-2">
             {project ? (

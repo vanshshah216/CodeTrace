@@ -98,7 +98,7 @@ def one(kind, *parts, questions=QUESTIONS):
 def test_every_question_is_well_formed():
     assert {q.kind for q in QUESTIONS} == {
         "handler", "full path", "matching", "checks", "request", "data change", "sequence", "route order", "renamed path",
-        "removed check", "changed line"}
+        "removed check", "changed line", "table", "reply", "package"}
     for q in QUESTIONS:
         assert len(set(q.options)) == len(q.options) >= 3, q
         assert q.answer and all(0 <= i < len(q.options) for i in q.answer), q

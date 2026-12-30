@@ -123,6 +123,21 @@ def test_removes_a_weak_secret_that_repeats_its_name(weak):
     assert redact(weak)[1] == 1
 
 
+@pytest.mark.parametrize("command", [
+    "createdb --password %s shop", "tool --api-key=%s --fast", "subprocess.run(['tool', '--db-password', '%s'])", "curl -u anna:%s https://a.example",
+    "next dev --user=anna:%s", "mysqldump -u root -p%s shop > a.sql", '"start": "run --token \'%s\'"'])
+def test_removes_a_password_from_a_command(command):
+    clean, count = redact(command % "hunter2x")
+    assert "hunter2x" not in clean and count == 1 and clean == command % "[removed]"
+
+
+@pytest.mark.parametrize("command", [
+    "docker login --password-stdin", "tool --token $TOKEN", "run --password ${PASSWORD}", "tool --no-password --fast", "docker run -u 1000:1000 app",
+    "mysql -u root -p shop", "ssh -p 2222 host", "for (let i = 9; i > 0; --token) go()", "mkdir -p folder/inside"])
+def test_keeps_a_command_without_a_password(command):
+    assert redact(command) == (command, 0)
+
+
 def test_keeps_what_stands_around_a_secret():
     assert redact("connect({ user: 'root', password: 'HIDEME', name: 'shop' })")[0] == (
         f"connect({{ user: 'root', password: '{REMOVED}', name: 'shop' }})")
@@ -135,7 +150,7 @@ def test_an_excerpt_knows_the_whole_file():
     assert excerpt(source, -5, 99).count("\n") == 5
 
 
-@pytest.mark.parametrize("part", ["password=", 'password="', "password: `", "sign(", "sign(a,", "eyJ-", "://a", "a@a.", "a" * 50, '"', "'''", "token\n",
+@pytest.mark.parametrize("part", ["password=", "--password ", "-u a:", "mysql -", "mysql a -p", 'password="', "password: `", "sign(", "sign(a,", "eyJ-", "://a", "a@a.", "a" * 50, '"', "'''", "token\n",
                                   "[", "-----BEGIN ", 'get("password"', "pass is ", "1", "\\"])
 def test_hostile_text_does_not_take_long(part):
     started = time.monotonic()

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 import re
+from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -25,6 +27,16 @@ OTHER_CODE = {
 TEST = re.compile(r"(^|/)(tests?|__tests__|__mocks__|spec|e2e|cypress)/|(^|/)(test_[^/]+|[^/]+_test|conftest)\.py$"
                   r"|\.(test|spec)\.[cm]?[jt]sx?$|(^|/)src/test/|Tests?\.java$")
 MAX_BYTES = 1_000_000
+# What a project says about itself. Only for reading, never to analyze.
+NOTES = re.compile(r"^(readme(\.(md|rst|txt))?|index\.html)$", re.IGNORECASE)
+# The parts of shadcn/ui. A command copies them into a project, so nobody has to defend them line by line.
+READY_MADE = frozenset("""
+    accordion alert alert-dialog aspect-ratio avatar badge breadcrumb button button-group calendar card carousel chart checkbox collapsible
+    combobox command context-menu data-table date-picker dialog drawer dropdown-menu empty field form hover-card icons input input-group
+    input-otp item kbd label menubar native-select navigation-menu pagination popover progress radio-group resizable scroll-area select
+    separator sheet sidebar skeleton slider sonner spinner switch table tabs textarea toast toaster toggle toggle-group tooltip typography
+    use-mobile use-toast
+""".split())  # noqa: SIM905
 
 
 @dataclass
@@ -32,6 +44,7 @@ class Discovered:
     sources: dict[str, bytes] = field(default_factory=dict)
     configs: dict[str, str] = field(default_factory=dict)
     skipped: list[dict] = field(default_factory=list)
+    notes: dict[str, str] = field(default_factory=dict)
 
 
 def discover(root: Path) -> Discovered:
@@ -57,6 +70,9 @@ def discover(root: Path) -> Discovered:
                     prefix = spring_prefix(full.read_text("utf-8", "replace"), suffix == ".properties")
                     if prefix.strip("/"):
                         found.configs[path] = prefix
+            elif NOTES.match(name):
+                if full.stat().st_size <= MAX_BYTES:
+                    found.notes[path] = full.read_text("utf-8", "replace")
             elif suffix in OTHER_CODE:
                 found.skipped.append({"path": path, "reason": "language not supported yet"})
             elif suffix in EXTRACTORS:
@@ -103,3 +119,19 @@ def _skip_reason(full: Path, name: str) -> str | None:
 
 def is_test(path: str) -> bool:
     return bool(TEST.search(path))
+
+
+def ready_made(paths: Iterable[str]) -> set[str]:
+    """Files that shadcn/ui copied into the project: at least three of its parts, in a folder called `ui`."""
+    folders: dict[str, set[str]] = defaultdict(set)
+    hooks = set()
+    for path in paths:
+        folder, _, name = path.rpartition("/")
+        stem = re.sub(r"\.[jt]sx?$", "", name)
+        if stem in READY_MADE and stem != name:
+            if folder.rpartition("/")[2] == "ui":
+                folders[folder].add(path)
+            elif stem.startswith("use-"):
+                hooks.add(path)
+    found = {path for files in folders.values() if len(files) >= 3 for path in files}
+    return found | hooks if found else set()

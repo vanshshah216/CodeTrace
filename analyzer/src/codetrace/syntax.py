@@ -42,6 +42,15 @@ def is_conditional(root: Node, line: int) -> bool:
     return False
 
 
+def inside(node: Node) -> Iterator[Node]:
+    """A node and everything in it, in the order it is written."""
+    waiting = [node]
+    while waiting:
+        node = waiting.pop()
+        yield node
+        waiting += reversed(node.named_children)
+
+
 def leaves(node: Node) -> Iterator[Node]:
     waiting = [node]  # a list and not recursion, which would fail on code that is nested very deeply
     while waiting:

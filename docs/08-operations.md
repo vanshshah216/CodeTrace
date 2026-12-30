@@ -22,6 +22,19 @@ Open http://localhost:4180. The first start takes some minutes, because the imag
 
 `docker compose down` removes the containers and keeps the data. **With `-v` it also deletes the accounts, the projects, the keys and the backups.**
 
+## Where everything is saved
+
+| What | Where |
+|---|---|
+| Accounts, projects, questions, answers, marks, decisions | In PostgreSQL, in the Docker volume `codetrace_database` on this computer |
+| A copy of it for each of the last 14 days | In the Docker volume `codetrace_backups`, also on this computer |
+| The uploaded ZIP file | Nowhere. It is deleted after the import |
+| In the browser | Only the login cookie. No answers |
+
+If an AI is allowed for a project, the question, its facts and the answer go to the chosen service. Without that, nothing leaves the computer.
+
+**Docker Desktop's "Reset to factory defaults" and "Clean / Purge data" delete all of this.** Copy the backups to another place first, see [Backups](#backups).
+
 ## Use the AI on your own computer
 
 Without an AI, everything works except the automatic comparison of written answers. People can then compare them themselves. Each person can enter their own free key in the settings. To offer Ollama to everyone on this server, set this in `.env` and start again:

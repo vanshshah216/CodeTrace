@@ -23,6 +23,12 @@ export default function OverviewPage() {
         )}
       </PageTitle>
 
+      <p className="-mt-3 mb-8">
+        <Link href={`/projects/${project.id}/explained`} className="font-medium text-link underline underline-offset-3">
+          Read the whole project explained, from its pages to its data
+        </Link>
+      </p>
+
       <Card className="mb-10 border-ink">
         <h2 className="text-xl">Start here</h2>
         <p className="mt-1.5 mb-4 max-w-2xl text-soft">

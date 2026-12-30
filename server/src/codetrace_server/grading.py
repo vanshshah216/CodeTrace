@@ -16,7 +16,7 @@ from codetrace.quiz import is_right
 from .db import Answer
 
 VERDICTS = (STATED, CONTRADICTED, MISSING, UNCLEAR)
-SKILLS = {"request": "api", "change": "change", "choice": "decisions", "technology": "technology", "design": "design", "pitch": "introduction"}
+SKILLS = {"request": "api", "page": "architecture", "change": "change", "choice": "decisions", "technology": "technology", "design": "design", "pitch": "introduction"}
 FOLLOW_UPS = 2
 ENOUGH = 0.7  # of the facts, for an answer that would hold in an interview
 

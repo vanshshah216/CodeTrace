@@ -10,7 +10,7 @@ One rule shapes the whole design: **the yellow marker means “this line proves 
 
 **How to use this guide.** Look at sections 1 and 2 first, with the website open. Then read sections 4 to 8 with the code beside you. Section 10 has questions an interviewer may ask you. Section 11 lists every file.
 
-Code places look like this: [[web/lib/api.ts:api]]. Files that start with `web/` are in `web/src/`. Line numbers are those of the code on 29 December 2026.
+Code places look like this: [[web/lib/api.ts:api]]. Files that start with `web/` are in `web/src/`. Line numbers are those of the code on 30 December 2026.
 
 CONTENTS
 
@@ -29,6 +29,7 @@ The menu follows the way someone prepares: first understand, then practise, then
 | Group | Page | What it is for |
 |---|---|---|
 | Understand | Overview | The project in one picture, and what an interviewer could ask about |
+| | Whole project | Everything explained in sentences: how it works, one way through it, every page, every file |
 | | Requests | Each request from the screen to the database |
 | | Code | Every file, with what each function uses and what uses it |
 | | Technologies | What you use, where, and typical questions about it |
@@ -42,6 +43,8 @@ The menu follows the way someone prepares: first understand, then practise, then
 Outside a project there are the start page, the page about accuracy, login, sign up, recovery, settings and the list of projects.
 
 ::: picture page-overview.png | The overview of the example shop
+
+::: picture page-explained.png | The page that explains the whole project
 
 ::: picture page-code.png | The code page. The marked line is the one that a fact pointed to
 
@@ -101,10 +104,13 @@ Nothing is loaded from other servers: no fonts, no scripts, no trackers. The log
 
 The picture isn't drawn by an AI, and nobody arranges it by hand. It is computed from the requests in four columns: screens, requests, server code, data. A line exists only if the analyzer proved the connection.
 
-Two problems came up with a real project:
+A page that asks a hosted database itself, without the project's own server, gets a direct line from “Screens” to “Data”.
+
+Three problems came up with real projects:
 
 - **Too many boxes.** More than nine in a column can't be read. So the most used ones are shown, and the rest becomes one box such as “9 more”.
 - **Too many crossing lines.** `untangle` ([[web/lib/architecture.ts:untangle]]) moves each box to the average height of the boxes it is connected with, column by column. Drawing a graph with the fewest crossings is a hard problem, but this simple rule already makes it readable.
+- **Lines that lied.** A direct line ran behind the box of a server file, so it looked as if that file used the table. Now such a table never stands higher than the first page that uses it.
 
 ::: code web/lib/architecture.ts | untangle
 
@@ -145,7 +151,7 @@ These are not only intentions. A test opens every page in light, in dark and on 
 
 | Check | Result |
 |---|---|
-| 21 small tests of the logic in `web/lib` | All pass |
+| 24 small tests of the logic in `web/lib` | All pass |
 | 19 steps in a real browser: two people sign up, import a project, take a quiz and an interview, plan, forget their password, and delete everything | All pass |
 | The same 19 steps with a real shop project from GitHub | All pass, after three repairs |
 | Accessibility rules on every page, light, dark and phone | No problem found |
@@ -227,6 +233,7 @@ The logic is separate from the screen, so small tests cover it quickly. One long
 | `settings/page.tsx` | {{lines web/app/settings/page.tsx}} | AI key, password, account |
 | `projects/page.tsx`, `projects/new/page.tsx` | | List of projects, import |
 | `projects/[id]/page.tsx` | {{lines web/app/projects/[id]/page.tsx}} | Overview |
+| `projects/[id]/explained/page.tsx` | {{lines web/app/projects/[id]/explained/page.tsx}} | Whole project |
 | `projects/[id]/requests/page.tsx` | {{lines web/app/projects/[id]/requests/page.tsx}} | Requests |
 | `projects/[id]/code/page.tsx` | {{lines web/app/projects/[id]/code/page.tsx}} | Code |
 | `projects/[id]/technologies/page.tsx` | {{lines web/app/projects/[id]/technologies/page.tsx}} | Technologies |

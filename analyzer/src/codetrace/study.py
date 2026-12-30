@@ -16,8 +16,10 @@ from importlib.resources import files
 from .discover import is_test
 from .model import Route
 from .open_questions import Fact, OpenBuilder, OpenQuestion
+from .parts import Parts
 from .questions import FUNCTIONS, WRITES, Evidence
 from .redact import redact
+from .syntax import balanced
 from .web import NO_ROUTE
 
 LESSONS = json.loads((files("codetrace") / "lessons.json").read_text("utf-8"))
@@ -28,19 +30,20 @@ FOR_ALL = re.compile(LOGIN.pattern + r"|sign-?up|register|registration|log-?out|
 PEOPLE = re.compile(r"user|account|role|token|session", re.IGNORECASE)
 # A line that reads a whole table, and words that show that the function limits it after all.
 READS_ALL = re.compile(r"\.(?:find|findAll|findMany|all)\(\s*(?:\{\s*\})?\s*\)")
+ONLY_SOME = re.compile(r"\.(?:limit|range|single|maybeSingle|eq|in|match|is|contains|textSearch)\(|\bhead:\s*true")  # Supabase
 LIMITED = re.compile(r"limit|skip|paginat|page|take|cursor|first\(|slice", re.IGNORECASE)
 LONG_FUNCTION = 80  # lines
 MOST = 5  # findings of one kind
 
-# Each question names one request of the project. A point is what a good answer covers, and a hint that doesn't give it away.
+# Each question names one request or page of the project. A point is what a good answer covers, and a hint that doesn't give it away.
 READING = (
-    ("Your `{route}` reads `{model}`. Suppose one million people used your project. What breaks first here, and what would you change?",
+    ("Your {place} reads `{model}`. Suppose one million people used your project. What breaks first here, and what would you change?",
      ("Measure first, to find out what is slow.", "How do you know where the time goes?"),
      ("An index on the fields that are searched or sorted.", "How does the database find the right rows quickly?"),
      ("Return one page of results, not everything.", "How much data does one reply hold?"),
      ("Keep frequent results in a cache.", "Do you have to ask the database every time?"),
      ("Run several copies of the server behind a load balancer.", "What if one server is not enough?")),
-    ("A user says that `{route}` has been slow since yesterday. How do you find the cause?",
+    ("A user says that {the_place} has been slow since yesterday. How do you find the cause?",
      ("Look at logs or measurements to see when it began and whom it affects.", "Where do you look first?"),
      ("Check what changed yesterday, such as a new version or much more data.", "What could have changed?"),
      ("Look at how the database runs the query, for example with `EXPLAIN`.", "How do you check the query itself?"),
@@ -61,6 +64,41 @@ WRITING = (
      ("Missing or wrong input.", "What if a field is missing?"),
      ("A user who is not logged in, or who has no right to do it.", "Who should not be able to do it?"),
      ("A test database that is empty or fresh for each test.", "What data does the test start with?")),
+)
+PAGE = (
+    ("How would you make the page `{page}` appear faster? Name what you would look at first, and why.",
+     ("Measure first: what takes the time, the code, the data or the pictures?", "How do you find out what is slow?"),
+     ("Load `{model}` on the server, or before the visitor needs it, and not only after the page has appeared.", "When does the page start to load its data?"),
+     ("Smaller pictures, loaded only when they come into view.", "What is usually the largest part of a page?"),
+     ("Send less code to the browser.", "What does the browser have to download before it shows anything?")),
+    ("While the page `{page}` loads `{model}`, the connection breaks. What does the visitor see, and what should they see?",
+     ("A sign that something is loading, until it is there.", "What is on the screen during the loading?"),
+     ("A clear message with a way to try again.", "What can the visitor do then?"),
+     ("An error must look different from an empty list.", "How does the visitor know that there is nothing, or that something failed?"),
+     ("The error is recorded, so that you hear about it.", "How do you find out about it?")),
+)
+DIRECT = (
+    "Your page `{page}` reads `{model}` directly from the database, without a server of yours in between. What do you gain and lose, and when would you change it?",
+    ("Fewer parts to write and to run.", "What do you not have to build?"),
+    ("Only the rules in the database protect the data.", "What stops a visitor from asking for something else?"),
+    ("Nobody can check, limit or keep results between the browser and the database.", "Where could you limit how often someone asks?"),
+    ("A server of your own is needed once there are secrets, complex rules or heavy use.", "What would make you change it?"),
+)
+MEMORY = (
+    "`{name}` in {file} keeps its data in the memory of the server. What happens to it after a restart, and what if two copies of the server run?",
+    ("After a restart, everything in it is gone.", "What is left after a restart?"),
+    ("Each copy has its own data, so they don't agree.", "What does the second copy know?"),
+    ("A shared store such as Redis or the database solves both.", "Where could the data be instead?"),
+    ("It grows until old entries are removed.", "What if it never stops growing?"),
+)
+OTHERS = {"nodemailer": "the mail server", "resend": "the mail service", "@sendgrid/mail": "the mail service", "smtplib": "the mail server", "flask_mail": "the mail server",
+          "stripe": "the payment service", "razorpay": "the payment service", "openai": "the AI service", "cloudinary": "the file service"}
+OTHER = (
+    "Your `{route}` depends on {service}. What happens when it is slow or down, and what should happen?",
+    ("The user gets a clear answer, and not an endless wait.", "What does the user see?"),
+    ("A time limit for the call.", "How long does your code wait?"),
+    ("The work is stored and tried again later.", "Is it lost, or can it be done later?"),
+    ("Trying again must not do it twice.", "What if it had worked after all?"),
 )
 SIGNING_IN = (
     "Somebody tries thousands of passwords on `{route}`. What happens today, and how would you stop it?",
@@ -133,13 +171,65 @@ class Study:
         for scenarios, found in ((READING, reading), (WRITING, writing)):
             for prompt, *points in scenarios if found else ():
                 route, model = found
-                yield self.points("design", 3, (prompt.format(route=f"{route.method} {route.pattern}", model=model), *points),
+                shown = f"{route.method} {route.pattern}"
+                yield self.points("design", 3, (prompt.format(route=shown, place=f"`{shown}`", the_place=f"`{shown}`", model=model), *points),
                                   [route.id, route.handler])
+        yield from self.page_designs(bool(reading))
+        yield from self.server_designs()
         login = next((r for r in self.base.certain() if r.method == "POST" and LOGIN.search(r.pattern)), None)
         if login:
             prompt, *points = SIGNING_IN
             yield self.points("design", 3, (prompt.format(route=f"POST {login.pattern}"), *points), [login.id])
         yield self.points("design", 3, RELEASE, ["Release"])
+
+    def page_designs(self, enough: bool) -> Iterator[OpenQuestion]:
+        """About pages that read the database themselves, or get their data with a request."""
+        screens = self.base.screens
+        direct = [(screen, op.target) for screen in screens.known for op, _ in screens.data(screen) if op.action == "read"]
+        used = Counter(target for _, target in direct)
+        # Not twice the same page: the first question gets the page with the most data, the next one another.
+        direct.sort(key=lambda f: (bool(PEOPLE.search(f[1])), -len(screens.data(f[0])), used[f[1]], f[0].address))
+        pages = list({screen.id: (screen, model) for screen, model in reversed(direct)}.values())[::-1]
+        if not pages:
+            return
+        in_browser = [f for f in pages if any(op.api == "Supabase" for op, _ in screens.data(f[0])) and self.in_browser(f[0])]
+        texts = [DIRECT] if in_browser else []
+        texts += [*PAGE, *(() if enough else READING)]
+        for number, (prompt, *points) in enumerate(texts):
+            screen, model = (in_browser or pages)[0] if prompt == DIRECT[0] else pages[number % len(pages)]
+            names = {"page": screen.address, "place": f"page `{screen.address}`", "the_place": f"the page `{screen.address}`", "model": model}
+            yield self.points("design", 3, (prompt.format(**names), *((p.format(**names) if "{" in p else p, h) for p, h in points)), [screen.id, screen.component])
+
+    def in_browser(self, screen) -> bool:
+        """Next.js runs a page on the server, unless a file says `use client`. Other pages always run in the browser."""
+        if not re.search(r"(?:^|/)app/(?:.*/)?page\.[jt]sx?$", screen.path):
+            return True
+        return re.match(r"\s*[\"']use client[\"']", "\n".join(self.space.lines(screen.path))) is not None
+
+    def server_designs(self) -> Iterator[OpenQuestion]:
+        """What a server keeps in its memory, and which services it needs."""
+        packages = Parts(self.base).packages()
+        remembered: set[str] = set()
+        asked: set[str] = set()
+        for route in self.base.certain():
+            if not route.handler:
+                continue
+            reached = [s for s in self.base.reach.must(route.handler) if self.base.symbols[s].kind != "module"]
+            for symbol in reached:
+                path = self.base.symbols[symbol].path
+                facts, text = self.space.files[path], self.base.reach.text(symbol)
+                for (scope, name), value in facts.inits.items():
+                    if scope == facts.module_id and value.kind == "creates" and value.name in ("Map", "Set") and name not in remembered \
+                            and re.search(rf"\b{re.escape(name)}\.(?:set|add)\(", text):
+                        remembered.add(name)
+                        prompt, *points = MEMORY
+                        yield self.points("design", 3, (prompt.format(name=name, file=self.base.short(path)), *points), [route.id, symbol])
+                for package, service in OTHERS.items():
+                    names = {alias for alias, used in facts.imports.items() if used.module.split("/")[0] == package or used.module == package}
+                    if service not in asked and path in packages.get(package, {}) and any(re.search(rf"\b{re.escape(n)}\b", text) for n in names):
+                        asked.add(service)
+                        prompt, *points = OTHER
+                        yield self.points("design", 3, (prompt.format(route=f"{route.method} {route.pattern}", service=service), *points), [route.id, route.handler])
 
     def example(self, methods: set[str], actions: set[str]) -> tuple[Route, str] | None:
         """The request that says most about the project. Every project has users, so another model is better."""
@@ -174,6 +264,13 @@ class Study:
             if op.action != "read" or not op.target or is_test(op.path) or symbol.kind not in FUNCTIONS:
                 continue
             lines = self.space.lines(op.path)
+            if op.api == "Supabase":
+                text = "\n".join(lines[op.line - 1 : op.line + 20])
+                chain = balanced(text, max(0, text.find("from(")))
+                if ".select(" in chain and not ONLY_SOME.search(chain):
+                    yield Finding("unlimited", f"`{symbol.name}` seems to read all of `{op.target}` at once.",
+                                  "What happens when there are a million of them?", [self.base.at(op.path, op.line)])
+                continue
             if READS_ALL.search(lines[op.line - 1]) and not LIMITED.search("\n".join(lines[symbol.line - 1 : symbol.end_line])):
                 yield Finding("unlimited", f"`{symbol.name}` seems to read all of `{op.target}` at once.",
                               "What happens when there are a million of them?", [self.base.at(op.path, op.line)])
@@ -203,7 +300,7 @@ class Study:
                     break  # one for each file is enough
 
     def long_functions(self) -> Iterator[Finding]:
-        found = [s for s in self.base.symbols.values() if s.kind in FUNCTIONS and s.end_line - s.line >= LONG_FUNCTION and not is_test(s.path)]
+        found = [s for s in self.base.symbols.values() if s.kind in FUNCTIONS and self.base.own(s.id) and s.end_line - s.line >= LONG_FUNCTION and not is_test(s.path)]
         for symbol in sorted(found, key=lambda s: s.line - s.end_line)[:3]:
             yield Finding("long", f"`{symbol.name}` has {symbol.end_line - symbol.line + 1} lines.",
                           "What does each part do, and how would you split it?", [self.base.of(symbol.id)])

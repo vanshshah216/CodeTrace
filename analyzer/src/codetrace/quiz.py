@@ -27,10 +27,12 @@ def pick(questions: list[Question], count: int, seed: int | None = None) -> list
         kinds[question.kind].append(question)
     for waiting in kinds.values():
         order.shuffle(waiting)
+    turns = list(kinds.values())
+    order.shuffle(turns)  # otherwise a short quiz would always hold the same kinds
     chosen: list[Question] = []
     covered: set[str] = set()
-    while len(chosen) < count and any(kinds.values()):
-        for waiting in kinds.values():
+    while len(chosen) < count and any(turns):
+        for waiting in turns:
             if waiting and len(chosen) < count:
                 question = next((q for q in waiting if not covered & set(q.about)), waiting[0])
                 waiting.remove(question)

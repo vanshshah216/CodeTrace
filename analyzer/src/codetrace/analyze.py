@@ -12,6 +12,7 @@ from .discover import discover, is_test
 from .facts import FileFacts
 from .languages import extract
 from .model import EXACT, Edge, Project, Unresolved
+from .redact import redact
 from .resolve import Resolver
 from .web import Web
 
@@ -26,7 +27,9 @@ class Workspace:
     sources: dict[str, bytes]
     resolver: Resolver
     understood: set[tuple[str, str]]  # (caller, text) of calls known to be database operations
+    notes: dict[str, str] = field(default_factory=dict)  # README and the like
     _lines: dict[str, list[str]] = field(default_factory=dict)
+    _safe: dict[str, list[str]] = field(default_factory=dict)
 
     def lines(self, path: str) -> list[str]:
         """Split only where the parser does, so line numbers always agree."""
@@ -34,6 +37,12 @@ class Workspace:
             text = self.sources[path].decode("utf-8", "replace")
             self._lines[path] = [line.removesuffix("\r") for line in text.split("\n")]
         return self._lines[path]
+
+    def safe_lines(self, path: str) -> list[str]:
+        """The same lines without secrets, for everything that is shown or sent."""
+        if path not in self._safe:
+            self._safe[path] = redact("\n".join(self.lines(path)))[0].split("\n")
+        return self._safe[path]
 
     def with_change(self, path: str, text: str) -> Workspace:
         """The same project with one file edited. Nothing on disk changes."""
@@ -44,7 +53,9 @@ class Workspace:
 
 def open_workspace(root: Path | str) -> Workspace:
     found = discover(Path(root))
-    return read_workspace(found.sources, found.configs, found.skipped)
+    space = read_workspace(found.sources, found.configs, found.skipped)
+    space.notes = found.notes
+    return space
 
 
 def read_workspace(

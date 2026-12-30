@@ -65,6 +65,13 @@ PART = re.compile(LITERAL.pattern + r"| (?P<sign>[()\[\]{},]) | \w+", re.VERBOSE
 # `password is hunter2`, `password=hunter2`: no quotes, as in a comment or a typed answer.
 UNQUOTED = re.compile(NAME + r"[\w$-]{0,60}\s{0,3}(?:=|:|\bis\b)\s{0,3}(?P<value>[^\s\"'`(){}\[\];,]{6,200}+)(?!\()", re.IGNORECASE)
 
+# In a command: `--password hunter2`, `["--token", "value"]`, `-u name:hunter2`, `mysql -phunter2`.
+OPTION = re.compile(
+    r"(?:(?<![\w-])--[\w-]{0,30}?" + NAME + r"(?:=|\s{1,3}|[\"'`]\s{0,5},\s{0,5})[\"'`]?"
+    r"|(?<![\w-])(?:-u|--user(?:name)?)(?:=|\s{0,3})[\"'`]?[a-z_][\w.@-]{0,60}:"
+    r"|\b(?:mysql|mysqldump|mysqladmin|mariadb)\s[^\n|;&]{0,200}?\s-p)"
+    r"(?P<value>[^\s\"'`$<>{}()\[\];,|&%=-][^\s\"'`;,|&()]{3,200}+)", re.IGNORECASE)
+
 PIECE = re.compile(r"[\w+/=.:$-]{20,}")
 
 HARMLESS = re.compile(
@@ -81,7 +88,8 @@ FILLED_IN = re.compile(r"\$\{[^{}]*\}|\{\{?[^{}]*\}\}?|<[^<>]*>|%s|%\(\w*\)s")  
 def redact(text: str) -> tuple[str, int]:
     """The text without its secrets, and how many were removed. Every line keeps its number."""
     random = [m.span() for m in PIECE.finditer(text) if _looks_random(m[0])]
-    spans = sorted([m.span() for m in KNOWN.finditer(text)] + list(_literals(text)) + list(_unquoted(text)) + random)
+    options = [m.span("value") for m in OPTION.finditer(text)]
+    spans = sorted([m.span() for m in KNOWN.finditer(text)] + options + list(_literals(text)) + list(_unquoted(text)) + random)
     parts, position, count = [], 0, 0
     for start, end in spans:
         if end <= position:

@@ -16,10 +16,11 @@ from dataclasses import asdict, dataclass, field
 from tree_sitter import Node
 
 from .analyze import Workspace
-from .discover import is_test
+from .discover import is_test, ready_made
 from .matching import IN_ORDER, candidates, choose, example, places
 from .model import EXACT, Edge, HttpCall, Route
 from .reach import RUNS, UNCLEAR_WRITES, Reach
+from .screens import Screens
 from .syntax import is_conditional, parse, statement_at
 from .urls import LOCAL_HOST, PARAM, join, matches, segments, split_host
 
@@ -61,6 +62,8 @@ class Builder:
     def __init__(self, space: Workspace):
         self.space, self.project, self.reach = space, space.project, Reach(space)
         self.symbols = self.project.symbols
+        self.ready_made = ready_made(space.files)
+        self.screens = Screens(self)
         self._certain: list[Route] | None = None
         self._trees: dict[str, Node] = {}
         self._known_names: dict[str, set[str]] = {}
@@ -101,6 +104,10 @@ class Builder:
         symbol = self.symbols.get(symbol_id or "")
         return bool(symbol) and symbol.kind in FUNCTIONS and symbol.name != "default" and not is_test(symbol.path)
 
+    def own(self, symbol_id: str) -> bool:
+        """Written for this project, and not a ready-made part that was copied into it."""
+        return self.symbols[symbol_id].path not in self.ready_made
+
     def statement(self, path: str, line: int, limit: int = 8, changed: str | None = None) -> str:
         """The whole statement on a line, so a chained or decorated route is shown in full."""
         lines = changed.split("\n") if changed else self.space.lines(path)
@@ -118,7 +125,7 @@ class Builder:
         return "\n".join(x[indent:] for x in shown) + ("\n..." if last - first >= limit else "")
 
     def at(self, path: str, line: int) -> Evidence:
-        lines = self.space.lines(path)
+        lines = self.space.safe_lines(path)
         return Evidence(path, line, lines[line - 1].strip()[:160] if 0 < line <= len(lines) else "")
 
     def of(self, symbol_id: str) -> Evidence:
@@ -388,9 +395,9 @@ class Builder:
         incoming: dict[str, dict[str, Edge]] = defaultdict(dict)
         run_by_framework = {e.dst for e in self.project.edges if e.kind in ("depends", "event", "middleware", "handles")}
         for edge in self.project.edges:
-            if edge.kind == "calls" and self.named(edge.src) and self.named(edge.dst) and edge.dst not in run_by_framework:
+            if edge.kind == "calls" and self.named(edge.src) and self.named(edge.dst) and self.own(edge.dst) and edge.dst not in run_by_framework:
                 incoming[edge.dst].setdefault(edge.src, edge)
-        candidates = [s for s in self.symbols if self.named(s)]
+        candidates = [s for s in self.symbols if self.named(s) and self.own(s)]
         for target, callers in incoming.items():
             name = self.symbols[target].name
             program = self.reach.program[self.symbols[target].path]
@@ -479,6 +486,7 @@ class Builder:
 def build_questions(space: Workspace) -> list[Question]:
     """Every question the project's code can prove, including the break-it drills."""
     from .drills import Drills
+    from .parts import Parts
 
     builder = Builder(space)
-    return [*builder.build(), *Drills(builder).build()]
+    return [*builder.build(), *Drills(builder).build(), *Parts(builder).build()]

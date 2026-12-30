@@ -43,6 +43,7 @@ PYTHON_MODEL_BASES = {"SQLModel", "Base", "Model", "DeclarativeBase", "Document"
 class Database:
     def __init__(self, resolver: Resolver):
         self.r = resolver
+        self.prisma = any(i.module == "@prisma/client" for f in resolver.files.values() for i in f.imports.values())
         self.ops: list[DbOp] = []
         self.understood: set[tuple[str, str]] = set()  # (caller, text) of every call that is one of these operations
 
@@ -74,7 +75,7 @@ class Database:
         table = SQL_TABLE.search(statement)
         verb = match.group(1).lower()
         action = {"select": "read", "with": "read", "delete": "delete"}.get(verb, "write")
-        return action, table.group(1) if table else None, "SQL"
+        return action, table.group(1).removeprefix("public.") if table else None, "SQL"
 
     # --- Python ---------------------------------------------------------
 
@@ -128,7 +129,7 @@ class Database:
     def javascript(self, facts: FileFacts, call: Call) -> tuple[str, str | None, str] | None:
         if len(call.receiver) >= 2 and call.name in PRISMA:
             client = call.receiver[-2].lower()
-            if "prisma" in client or (client in ("db", "tx") and call.name in ("findMany", "findUnique", "findFirst")):
+            if "prisma" in client or (client in ("db", "tx") and (self.prisma or call.name in ("findMany", "findUnique", "findFirst"))):
                 return PRISMA[call.name], call.receiver[-1], "Prisma"
         if len(call.receiver) == 1 and call.name in DOCUMENTS:
             model = self.document_model(facts, call.caller, call.receiver[0])
@@ -141,8 +142,18 @@ class Database:
                 return "write" if call.name == "save" else "delete", model, "Mongoose or Sequelize"
         if call.name == "from" and call.receiver and "supabase" in call.receiver[-1].lower():
             table = call.args[0].parts if call.args else None
-            return "query", table[0][1] if table else None, "Supabase"
+            return self.supabase_action(facts, call), table[0][1] if table else None, "Supabase"
         return None
+
+    def supabase_action(self, facts: FileFacts, call: Call) -> str:
+        """What follows in the same chain says it: `.from("books").select()` reads."""
+        size = len(call.receiver)
+        same = [c for c in facts.calls if c.caller == call.caller and c.start == call.start and c.receiver[:size] == call.receiver]
+        after = {c.name for c in same if c.receiver[size : size + 1] == ("from()",)}
+        found = [action for action, names in (("write", {"insert", "upsert", "update"}), ("delete", {"delete"}), ("read", {"select"})) if after & names]
+        if sum(c.name == call.name and c.receiver == call.receiver for c in same) > 1 and len(found) > 1:
+            return "query"  # several chains begin in this line, so it isn't clear which one does what
+        return found[0] if found else "query"
 
     def made_from(self, facts: FileFacts, scope: str, name: str) -> str | None:
         """The model behind a document: `new User(...)` or `await User.findById(...)`."""

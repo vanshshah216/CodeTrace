@@ -10,7 +10,7 @@
 
 **How to use this guide.** Read sections 1 to 3 first. `docs/08-operations.md` is the short version with all commands. Section 11 has questions an interviewer may ask you.
 
-Files that start with `root/` are in the main folder of the project. Line numbers are those of the code on 29 December 2026.
+Files that start with `root/` are in the main folder of the project. Line numbers are those of the code on 30 December 2026.
 
 CONTENTS
 
@@ -182,7 +182,7 @@ Number 6 was found while writing this guide: the sentence “the website never s
 | New secrets after a theft | 42 seconds, no project lost |
 | HTTPS with a real domain, and visitors with IPv6 | **Not tried.** It needs a server on the internet |
 | The checks on GitHub | **Not run yet.** It needs your own account |
-| A download from the real GitHub | **Not tried yet** |
+| A download from the real GitHub | Worked with one real project, on 30 December 2026 |
 
 And one thing no program can change: Claude wrote the code and also attacked it. Before strangers use the platform, a person who does security work should look at it.
 

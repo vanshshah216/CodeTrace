@@ -1,12 +1,20 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { area, count, day, LONGEST_ANSWER, list, pieces, split, summarize, task, today } from "../../src/lib/text.ts";
+import { area, count, day, LONGEST_ANSWER, list, pieces, short, split, summarize, task, today } from "../../src/lib/text.ts";
 import type { Overview, Route } from "../../src/lib/types.ts";
 
 test("names are taken apart", () => {
   assert.deepEqual(split("backend/orders.js::Orders.create"), { path: "backend/orders.js", name: "Orders.create", file: "orders.js" });
   assert.deepEqual(split("index.js"), { path: "index.js", name: "", file: "index.js" });
+});
+
+test("a file with a common name is shown with its folder", () => {
+  assert.equal(short("lib/dataStore.ts"), "dataStore.ts");
+  assert.equal(short("app/faculty/[id]/page.tsx"), "faculty/[id]/page.tsx");
+  assert.equal(short("app/(shop)/page.tsx"), "app/(shop)/page.tsx");
+  assert.equal(short("server/index.js"), "server/index.js");
+  assert.equal(short("index.js"), "index.js");
 });
 
 test("an answer that can be typed is never too long for the server", () => {
@@ -75,6 +83,8 @@ test("the summary only says what was counted", () => {
     summarize(shop as unknown as Overview),
     "This project is written in JavaScript and TypeScript: 3 files with 9 functions. Its server answers 2 requests in Express, and checks run before 1 of them. It keeps its data in Order.",
   );
+  const site = { ...overview, guide: { screens: [{}, {}] } } as unknown as Overview;
+  assert.equal(summarize(site), "This project is written in Python: 1 file with 2 functions. Visitors can open 2 pages.");
 });
 
 test("every task of the plan has a text, and all but reading can be started", () => {

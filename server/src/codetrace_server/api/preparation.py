@@ -26,10 +26,11 @@ NUMBER = re.compile(r"\d+(?:[.,]\d+)?\s*(?:%|percent|x\b|times|k\b|ms\b|users|re
 ALSO = {
     "MongoDB": ("MongoDB with Mongoose", "MongoDB"), "Mongoose": ("MongoDB with Mongoose",), "Node.js": ("Express",), "JWT": ("JSON Web Tokens",),
     "Postgres": ("PostgreSQL",), "Spring Boot": ("Spring",), "NextJS": ("Next.js",), "ExpressJS": ("Express",), "ReactJS": ("React",),
+    "Tailwind": ("Tailwind CSS",), "React Query": ("TanStack Query",),
 }
 # Often claimed, but nothing that the analyzer looks for. So it says that it can't tell.
 UNKNOWN = ("Docker", "Kubernetes", "Kafka", "Redis", "RabbitMQ", "GraphQL", "TypeScript", "WebSocket", "AWS", "Azure", "GCP", "CI/CD", "Microservices",
-           "Elasticsearch", "Tailwind", "Machine Learning", "TensorFlow", "PyTorch", "OAuth", "Stripe", "PayPal", "Firebase", "MySQL", "Angular", "Vue")
+           "Elasticsearch", "Machine Learning", "TensorFlow", "PyTorch", "OAuth", "PayPal", "Firebase", "MySQL", "Angular", "Vue")
 
 
 class Decided(Body):
