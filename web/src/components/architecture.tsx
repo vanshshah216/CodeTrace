@@ -52,11 +52,14 @@ export function Architecture({ overview }: { overview: Overview }) {
               );
             })}
           </svg>
-          {picture.columns.map((name, column) => (
-            <p key={name} className="absolute top-0 text-sm font-medium text-soft" style={{ left: part(column * (WIDTH + GAP)) }}>
-              {name}
-            </p>
-          ))}
+          {picture.columns.map(
+            (name, column) =>
+              picture.boxes.some((box) => box.column === column) && (
+                <p key={name} className="absolute top-0 text-sm font-medium text-soft" style={{ left: part(column * (WIDTH + GAP)) }}>
+                  {name}
+                </p>
+              ),
+          )}
           {picture.boxes.map((box) => (
             <button
               key={box.id}

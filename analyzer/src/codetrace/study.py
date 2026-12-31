@@ -271,8 +271,9 @@ class Study:
                     yield Finding("unlimited", f"`{symbol.name}` seems to read all of `{op.target}` at once.",
                                   "What happens when there are a million of them?", [self.base.at(op.path, op.line)])
                 continue
+            thing = f"that `{op.target}` can find" if op.api == "MyBatis" else f"of `{op.target}`"  # there, the target is a class with queries
             if READS_ALL.search(lines[op.line - 1]) and not LIMITED.search("\n".join(lines[symbol.line - 1 : symbol.end_line])):
-                yield Finding("unlimited", f"`{symbol.name}` seems to read all of `{op.target}` at once.",
+                yield Finding("unlimited", f"`{symbol.name}` seems to read all {thing} at once.",
                               "What happens when there are a million of them?", [self.base.at(op.path, op.line)])
 
     def without_answer(self) -> Iterator[Finding]:

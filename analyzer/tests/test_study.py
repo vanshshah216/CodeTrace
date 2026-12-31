@@ -126,7 +126,7 @@ def test_the_report_is_complete_and_holds_no_secret(tmp_path):
     take = next(s for s in file["symbols"] if s["name"] == "takeStock")
     assert take["data"][0]["target"] == "Coupon"
     assert [u["id"] for u in take["used_by"]] == ["server/orderController.js::create"]
-    assert {q["kind"] for q in report["open"]} == {"request", "change", "choice", "technology", "design", "pitch"}
+    assert {q["kind"] for q in report["open"]} == {"request", "change", "choice", "technology", "design", "pitch", "idea"}
     assert len({q["id"] for q in report["open"]}) == len(report["open"])
 
 

@@ -10,7 +10,7 @@ The most important decision: the part that opens files from strangers has no int
 
 **How to use this guide.** Read sections 1 to 3 first. Then pick one request and follow it through the code, as section 4 does. Section 12 has questions an interviewer may ask you. Section 13 lists every function.
 
-Code places look like this: [[server/jobs.py:borrow]]. Files that start with `server/` are in `server/src/codetrace_server/`. The others are in `analyzer/src/codetrace/`. Line numbers are those of the code on 30 December 2026.
+Code places look like this: [[server/jobs.py:borrow]]. Files that start with `server/` are in `server/src/codetrace_server/`. The others are in `analyzer/src/codetrace/`. Line numbers are those of the code on 31 December 2026.
 
 CONTENTS
 
@@ -50,6 +50,7 @@ Everything the website shows comes from here:
 | `server/api/projects.py` | {{lines server/api/projects.py}} | Import, read and delete projects |
 | `server/api/practice.py` | {{lines server/api/practice.py}} | Quiz and interview |
 | `server/api/preparation.py` | {{lines server/api/preparation.py}} | Progress, plan, decision log, resume check |
+| `server/api/ideas.py` | {{lines server/api/ideas.py}} | The lessons (Milestone 7) |
 | `server/db.py` | {{lines server/db.py}} | The tables |
 | `server/jobs.py` | {{lines server/jobs.py}} | The queue |
 | `server/worker.py` | {{lines server/worker.py}} | Both workers |
@@ -220,7 +221,7 @@ The page “Whole project” explains a project in sentences. No AI writes them.
 
 | Check | Result |
 |---|---|
-| 146 automatic tests, with a real PostgreSQL and the real, limited logins | All pass |
+| 148 automatic tests, with a real PostgreSQL and the real, limited logins | All pass |
 | 41 protections removed one at a time, to see whether the tests notice (`checks/weaken.py`) | All 41 noticed |
 | 1,970 requests with hostile values to all 35 addresses | One weakness found and fixed |
 | 20 people at the same time (`checks/load.py`), on one laptop | 139 requests per second, no error, 95 of 100 replies in under 0.36 s |

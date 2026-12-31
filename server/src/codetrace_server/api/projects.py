@@ -166,12 +166,13 @@ def file(project: Ready, db: Db, path: Annotated[str, Query(max_length=2000)]) -
     found = db.scalar(select(File).where(File.project_id == project.id, File.path == path))
     if not found:
         raise NotFound
-    return {"path": found.path, "language": found.language, "lines": found.lines, "test": found.test, "text": found.text, "symbols": found.symbols}
+    return {"path": found.path, "language": found.language, "lines": found.lines, "test": found.test, "text": found.text,
+            "symbols": found.symbols, "steps": found.steps}
 
 
 @router.get("/{project_id}/lessons/{name}")
 def lesson(project: Ready, name: str) -> dict:
-    """The questions of a technology, with the points of a good answer, for reading."""
+    """The questions of a technology, with the points of a good answer, for reading. The lessons of the Learn pages are in ideas.py."""
     if name not in LESSONS:
         raise NotFound
     return {"questions": [{"prompt": prompt, "points": [point for point, _ in points]} for prompt, *points in LESSONS[name]["ask"]]}

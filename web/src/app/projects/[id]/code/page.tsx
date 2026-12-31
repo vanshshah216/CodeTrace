@@ -4,14 +4,15 @@ import { ChevronRight, FlaskConical } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { LessonLink } from "@/components/learn";
 import { AskMe } from "@/components/practise";
-import { useProject } from "@/components/project";
-import { codeLink, inputLook, PageTitle, Waiting } from "@/components/ui";
+import { ImportAgain, useProject } from "@/components/project";
+import { codeLink, inputLook, PageTitle, Rich, Waiting } from "@/components/ui";
 import { useApi } from "@/lib/api";
 import { languageOf, lines } from "@/lib/highlight";
 import { count, isRoute, split } from "@/lib/text";
 import { type Folder, tree } from "@/lib/tree";
-import type { CodeFile, CodeSymbol, FileHead } from "@/lib/types";
+import type { CodeFile, CodeSymbol, FileHead, Step } from "@/lib/types";
 
 function FolderView({ folder, project, chosen, open }: { folder: Folder; project: string; chosen: string; open: boolean }) {
   return (
@@ -106,13 +107,44 @@ function SymbolInfo({ symbol, project }: { symbol: CodeSymbol; project: string }
   );
 }
 
-function CodeView({ file, line, project }: { file: CodeFile; line: number; project: string }) {
+/** Stands above its line, as far to the right as the code. A lesson is only linked where its idea appears first. */
+function Sentence({ step, indent, fresh, project }: { step: Step; indent: number; fresh: string[]; project: string }) {
+  return (
+    <div className="max-w-[100cqw] pt-2" style={{ paddingLeft: `calc(4.25rem + ${Math.min(indent, 12)}ch)` }}>
+      <p className="max-w-[44rem] pr-4 font-sans text-[0.875rem] leading-5 whitespace-normal">
+        <Rich text={step.text} />
+        {fresh.map((id) => (
+          <span key={id} className="text-[0.8125rem]">
+            {" "}
+            <LessonLink project={project} id={id} />
+          </span>
+        ))}
+      </p>
+    </div>
+  );
+}
+
+/** Where each idea appears first: line → ideas. */
+function firsts(steps: Step[]): Map<number, string[]> {
+  const seen = new Set<string>();
+  return new Map(
+    steps.map((step) => {
+      const fresh = step.ideas.filter((idea) => !seen.has(idea));
+      for (const idea of fresh) seen.add(idea);
+      return [step.line, fresh];
+    }),
+  );
+}
+
+function CodeView({ file, line, project, words }: { file: CodeFile; line: number; project: string; words: boolean }) {
   const rows = useMemo(() => lines(file.text, languageOf(file.path)), [file]);
   const [chosen, setChosen] = useState<CodeSymbol | null>(null);
   const target = useRef<HTMLLIElement>(null);
   useEffect(() => {
     target.current?.scrollIntoView({ block: "center" }); // in braces: new browsers return a promise here
   }, []);
+  const steps = useMemo(() => new Map(file.steps.map((step) => [step.line, step])), [file]);
+  const fresh = useMemo(() => firsts(file.steps), [file]);
   const inside = chosen ?? file.symbols.findLast((symbol) => line >= symbol.line && line <= symbol.end) ?? null;
   return (
     <div className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_17rem]">
@@ -128,29 +160,35 @@ function CodeView({ file, line, project }: { file: CodeFile; line: number; proje
           // biome-ignore lint/a11y/noNoninteractiveTabindex: long code must be scrollable with the keyboard
           tabIndex={0}
           aria-label={`Code of ${file.path}`}
-          className="max-h-[70dvh] overflow-auto rounded-box border border-line bg-card py-3"
+          className="@container max-h-[70dvh] overflow-auto rounded-box border border-line bg-card py-3"
         >
           <ol className="w-max min-w-full font-mono text-[0.8125rem] leading-6">
             {rows.map((row, index) => {
               const number = index + 1;
               const within = inside && number >= inside.line && number <= inside.end;
+              const step = words ? steps.get(number) : undefined;
               return (
-                <li key={number} ref={number === line ? target : undefined} className={`flex pr-6 ${number === line ? "bg-marked" : ""}`}>
-                  <span
-                    aria-hidden="true"
-                    className={`w-14 shrink-0 border-r-2 pr-3 text-right select-none ${number === line ? "text-ink" : "text-soft"} ${within ? "border-marker" : "border-transparent"}`}
-                  >
-                    {number}
-                  </span>
-                  <code className="pl-3 whitespace-pre">
-                    {row.length
-                      ? row.map((token, part) => (
-                          <span key={part} className={token.kind && `code-${token.kind}`}>
-                            {token.text}
-                          </span>
-                        ))
-                      : " "}
-                  </code>
+                <li key={number} ref={number === line ? target : undefined}>
+                  {step && (
+                    <Sentence step={step} indent={row[0]?.text.search(/\S|$/) ?? 0} fresh={fresh.get(number) ?? []} project={project} />
+                  )}
+                  <div className={`flex pr-6 ${number === line ? "bg-marked" : ""}`}>
+                    <span
+                      aria-hidden="true"
+                      className={`w-14 shrink-0 border-r-2 pr-3 text-right select-none ${number === line ? "text-ink" : "text-soft"} ${within ? "border-marker" : "border-transparent"}`}
+                    >
+                      {number}
+                    </span>
+                    <code className="pl-3 whitespace-pre">
+                      {row.length
+                        ? row.map((token, part) => (
+                            <span key={part} className={token.kind && `code-${token.kind}`}>
+                              {token.text}
+                            </span>
+                          ))
+                        : " "}
+                    </code>
+                  </div>
                 </li>
               );
             })}
@@ -187,21 +225,34 @@ function CodeView({ file, line, project }: { file: CodeFile; line: number; proje
           </div>
         )}
         {inside && <SymbolInfo symbol={inside} project={project} />}
+        {file.steps.some((step) => step.ideas.length) && (
+          <div>
+            <h3 className="mb-1 font-sans text-sm font-medium tracking-normal text-soft">Learn from this file</h3>
+            <ul className="grid gap-1.5 text-[0.9375rem]">
+              {[...new Set(file.steps.flatMap((step) => step.ideas))].map((id) => (
+                <li key={id}>
+                  <LessonLink project={project} id={id} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </aside>
     </div>
   );
 }
 
 function CodePlace() {
-  const { id } = useProject();
+  const { id, overview } = useProject();
+  const [words, setWords] = useState(true);
   const asked = useSearchParams();
   const [search, setSearch] = useState("");
   const { data: files, error, mutate } = useApi<FileHead[]>(`/projects/${id}/files`, { revalidateOnFocus: false });
-  // A file with many functions says more about a project than its settings.
-  const first = files
+  // The file that one should read first. If nobody knows, one with many functions says more about a project than its settings.
+  const most = files
     ?.filter((file) => !file.test)
     .reduce<FileHead | null>((best, file) => (!best || file.symbols > best.symbols ? file : best), null);
-  const path = asked.get("path") ?? first?.path ?? files?.[0]?.path ?? "";
+  const path = asked.get("path") ?? overview.guide?.first[0]?.path ?? most?.path ?? files?.[0]?.path ?? "";
   const file = useApi<CodeFile>(path ? `/projects/${id}/file?path=${encodeURIComponent(path)}` : null, { revalidateOnFocus: false });
   const found = useMemo(() => tree((files ?? []).filter((one) => one.path.toLowerCase().includes(search.toLowerCase()))), [files, search]);
   if (!files) return <Waiting error={error} retry={() => mutate()} />;
@@ -221,7 +272,28 @@ function CodePlace() {
         </nav>
       </div>
       {file.data ? (
-        <CodeView key={`${path}:${asked.get("line")}`} file={file.data} line={Number(asked.get("line")) || 0} project={id} />
+        <div className="min-w-0">
+          {overview.learn ? (
+            <label className="mb-4 inline-flex min-h-10 items-center gap-2.5">
+              <input
+                type="checkbox"
+                checked={words}
+                onChange={(event) => setWords(event.target.checked)}
+                className="size-4.5 accent-(--link)"
+              />
+              Explain each line in plain words
+            </label>
+          ) : (
+            <ImportAgain>what each line does, in plain words</ImportAgain>
+          )}
+          <CodeView
+            key={`${path}:${asked.get("line")}`}
+            file={file.data}
+            line={Number(asked.get("line")) || 0}
+            project={id}
+            words={words}
+          />
+        </div>
       ) : (
         <Waiting error={file.error} retry={() => file.mutate()} />
       )}
@@ -232,7 +304,7 @@ function CodePlace() {
 export default function CodePage() {
   return (
     <>
-      <PageTitle title="Code">Every function with what it uses and what uses it. Passwords and keys were removed.</PageTitle>
+      <PageTitle title="Code">What each line does, what each function uses, and what uses it. Passwords and keys were removed.</PageTitle>
       <Suspense>
         <CodePlace />
       </Suspense>

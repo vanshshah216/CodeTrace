@@ -1,0 +1,9 @@
+<svg viewBox="0 0 680 236" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, sans-serif" font-size="11" fill="#1b2230">
+<defs><marker id="w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6b85"/></marker></defs>
+<g fill="#e8f0fb" stroke="#2f6fc4"><rect x="8" y="46" width="160" height="54" rx="5"/><rect x="8" y="150" width="160" height="54" rx="5"/></g>
+<g fill="#fff8e3" stroke="#b58a1b"><rect x="258" y="12" width="164" height="54" rx="5"/><rect x="258" y="98" width="164" height="54" rx="5"/><rect x="258" y="176" width="164" height="48" rx="5"/></g>
+<g fill="#eaf6ee" stroke="#3a8f5c"><rect x="512" y="12" width="160" height="54" rx="5"/><rect x="512" y="98" width="160" height="54" rx="5"/><rect x="512" y="176" width="160" height="48" rx="5"/></g>
+<g font-weight="600"><text x="20" y="69">Your code</text><text x="20" y="173">The map</text><text x="270" y="35">walk.py</text><text x="270" y="121">learn.py: ideas</text><text x="270" y="197">learn.py: design</text><text x="524" y="35">Code</text><text x="524" y="121">Lessons</text><text x="524" y="197">System design</text></g>
+<g font-size="10"><text x="20" y="87">the tree of each file</text><text x="20" y="191">routes, data, pages</text><text x="270" y="52">a sentence for each line</text><text x="270" y="138">finds the 53 lessons in it</text><text x="270" y="213">parts and bottlenecks</text><text x="524" y="52">each line in plain words</text><text x="524" y="138">an idea with your lines</text><text x="524" y="213">parts, numbers, limits</text></g>
+<g stroke="#5b6b85" fill="none" marker-end="url(#w)"><path d="M168 66C212 66 212 39 256 39"/><path d="M168 170C212 170 212 130 256 130"/><path d="M168 184C212 184 212 200 256 200"/><path d="M340 66V96"/><path d="M422 39H510"/><path d="M422 125H510"/><path d="M422 200H510"/></g>
+</svg>

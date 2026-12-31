@@ -18,12 +18,12 @@ Then open http://localhost:4180, create an account and import a ZIP file or a pu
 
 ## What it does
 
-| Understand | Practise | Defend |
-|---|---|---|
-| The whole project explained, from its pages to its data | Quizzes: which function, what happens if, find the mistake | "Tell me about this project" |
-| Each request, from the click to the database | Explain your code in your own words, with follow-up questions | Why you chose this, and what else you could have used |
-| Code, with who uses what | Mock interviews, system design | Which claims of your resume the code supports |
-| Your technologies, with their drawbacks | Progress, weak spots, and a plan up to the day of the interview | |
+| Understand | Learn | Practise | Defend |
+|---|---|---|---|
+| The whole project explained, from its pages to its data | 53 lessons about the ideas behind it, each with your own code as the example | Quizzes: which function, what happens if, find the mistake | "Tell me about this project" |
+| Each request, from the click to the database | The system design: parts, rough numbers, the first bottlenecks | Explain your code in your own words, with follow-up questions | Why you chose this, and what else you could have used |
+| Code, with who uses what | Each line of code in plain words | Mock interviews, system design | Which claims of your resume the code supports |
+| | Your technologies, with their drawbacks | Progress, weak spots, and a plan up to the day of the interview | |
 
 ## How it works
 

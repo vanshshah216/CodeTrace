@@ -27,6 +27,10 @@ export default function OverviewPage() {
         <Link href={`/projects/${project.id}/explained`} className="font-medium text-link underline underline-offset-3">
           Read the whole project explained, from its pages to its data
         </Link>
+        <br />
+        <Link href={`/projects/${project.id}/learn`} className="font-medium text-link underline underline-offset-3">
+          Learn the ideas behind it, in plain words
+        </Link>
       </p>
 
       <Card className="mb-10 border-ink">

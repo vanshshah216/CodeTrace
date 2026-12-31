@@ -90,6 +90,7 @@ export const SKILLS: Record<string, { name: string; about: string }> = {
   change: { name: "Changes", about: "What depends on a function" },
   decisions: { name: "Decisions", about: "Why you chose this and not something else" },
   technology: { name: "Technologies", about: "How the tools that you used work" },
+  ideas: { name: "Ideas", about: "The ideas behind your project, such as indexes and sessions" },
   design: { name: "System design", about: "A million users, failures, limits" },
   introduction: { name: "Introduction", about: "Your project in two minutes" },
 };
@@ -101,6 +102,7 @@ export const MODES: Record<Mode, { name: string; about: string; count: number }>
   interview: { name: "Mock interview", about: "Introduction, code, decisions and design. Feedback comes at the end.", count: 5 },
   weak: { name: "Weak and due", about: "Questions that you got wrong, or that are due again.", count: 10 },
   technology: { name: "Technologies", about: "How the tools in your project work, and what they cost.", count: 4 },
+  ideas: { name: "Ideas", about: "The ideas behind your project, explained in your own words.", count: 3 },
   design: { name: "System design", about: "What happens with a million users, and what you would change.", count: 2 },
   introduction: { name: "Introduction", about: "Tell me about this project.", count: 1 },
 };

@@ -82,6 +82,17 @@ def test_practice_can_be_about_one_thing(ada, shop):
     start(ada, shop, "quiz", about="no-such-file.js", status=404)
 
 
+def test_questions_about_an_idea(ada, shop):
+    lessons = ada("GET", "/ideas", 200)
+    learned = ada("GET", f"/projects/{shop}", 200)["overview"]["learn"]["ideas"]
+    titles = {i["id"]: i["title"] for i in lessons["ideas"]}
+    assert {i["group"] for i in lessons["ideas"]} == {g["id"] for g in lessons["groups"]} and all(i["id"] in titles for i in learned)
+    asked = read(ada, start(ada, shop, "ideas", 20, about=titles["rest"]))
+    prompts = [q["prompt"] for i in lessons["ideas"] if i["id"] == "rest" for q in i["ask"]]
+    assert asked and {a["prompt"] for a in asked} <= set(prompts) and {a["skill"] for a in asked} == {"ideas"}
+    assert not {a["kind"] for a in read(ada, start(ada, shop, "open", 20)) + read(ada, start(ada, shop, "interview", 20))} & {"idea"}
+
+
 def test_weak_questions_come_back(ada, shop, roles):
     assert "Nothing is weak" in start(ada, shop, "weak", status=404)["error"]
     answer = next(a for a in read(ada, start(ada, shop, count=20)) if a["type"] == "single")
@@ -286,6 +297,13 @@ def test_resume_check_does_not_confuse_names():
     overview = {"technologies": [{"name": "React", "files": 1, "evidence": [{"path": "a", "line": 1}]}], "summary": {"languages": {"javascript": 3}}}
     names = {n["name"]: n["kind"] for n in check_line("Wrote JavaScript and React code, reactive and expressive, in Java", overview)["notes"]}
     assert names == {"React": "found", "JavaScript": "found", "Java": "missing"}
+
+
+def test_resume_check_does_not_accuse_somebody_whose_database_is_behind_a_library():
+    overview = {"technologies": [{"name": "Prisma", "files": 1, "evidence": [{"path": "a", "line": 1}]}], "summary": {"languages": {"typescript": 3}}}
+    notes = {n["name"]: n for n in check_line("Stored orders in Postgres with Prisma, and sessions in Redis. Sent mails with Nodemailer", overview)["notes"]}
+    assert {name: n["kind"] for name, n in notes.items()} == {"Postgres": "unknown", "Prisma": "found", "Redis": "unknown", "Nodemailer": "missing"}
+    assert "leave it out" not in notes["Postgres"]["text"]
 
 
 def test_an_interview_begins_with_the_introduction(ada, shop):

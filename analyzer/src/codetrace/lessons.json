@@ -459,5 +459,85 @@
   ["Where should input be checked: in the browser or on the server?",
    ["On the server always, because the check in the browser can be skipped.", "Which check can be skipped?"],
    ["In the browser too, so that the user sees mistakes at once.", "Then what is the check in the browser for?"],
-   ["The same description can be used in both places.", "How do you avoid writing it twice?"]]]}
+   ["The same description can be used in both places.", "How do you avoid writing it twice?"]]]},
+"MySQL": {
+ "what": "A relational database: data in tables, connected by keys and read with SQL.",
+ "why": "Free, very widespread, offered by nearly every host, and quick for simple reads.",
+ "cost": "Tables have to be planned and changed with migrations, and it has fewer special types and functions than PostgreSQL.",
+ "instead": "PostgreSQL, MariaDB, SQLite",
+ "docs": "https://dev.mysql.com/doc/",
+ "ask": [
+  ["Why is the primary key of a MySQL table special for speed?",
+   ["InnoDB, the usual storage of MySQL, keeps the rows themselves sorted by the primary key.", "How are the rows arranged on the disk?"],
+   ["Every other index only holds the primary key of the row, so finding the whole row often needs a second step.", "What does another index point to?"],
+   ["A short key that only grows keeps all indexes small and makes adding rows quick.", "Which keys are good for that?"]],
+  ["How do you prevent SQL injection with MySQL?",
+   ["Values are passed with placeholders and never put into the SQL text.", "How do you pass a value from the user?"],
+   ["Names of tables and columns can't be passed like that, so they are chosen from a fixed list.", "What about the column to sort by?"],
+   ["The database user should have only the rights that it needs.", "How do you limit the damage?"]]]
+},
+"Drizzle": {
+ "what": "Database access for TypeScript. The tables are described in TypeScript, and the queries look much like SQL.",
+ "why": "Exact types without a step that creates code, and whoever knows SQL can read the queries.",
+ "cost": "You have to know SQL, and it is younger than Prisma, so there are fewer examples.",
+ "instead": "Prisma, Kysely, TypeORM",
+ "docs": "https://orm.drizzle.team/docs/overview",
+ "ask": [
+  ["How does Drizzle know the types of your rows?",
+   ["The tables are written in TypeScript, so the types follow from them directly.", "Where are the tables described?"],
+   ["No extra step has to create a client, as with Prisma.", "What has to run after a change of the tables in the code?"],
+   ["The types say nothing about the real database, so its migrations must have run.", "What if the real database looks different?"]],
+  ["Does Drizzle protect you from SQL injection?",
+   ["Values in its functions and in `sql` templates are passed as parameters.", "What happens to a value from the user?"],
+   ["`sql.raw` puts a text into the query without any protection.", "Which function is the exception?"],
+   ["Rights still have to be checked, because a safe query can also ask for somebody else's row.", "Is a safe query enough?"]]]
+},
+"TypeORM": {
+ "what": "Database access for TypeScript and JavaScript. Classes with decorators describe the tables.",
+ "why": "It fits well to code made of classes, for example with NestJS, and it works with many databases.",
+ "cost": "The types of its results are less exact than with Prisma, and changing the tables automatically can lose data.",
+ "instead": "Prisma, Drizzle, Sequelize",
+ "docs": "https://typeorm.io/",
+ "ask": [
+  ["Why should `synchronize` be switched off on the real server?",
+   ["It changes the tables at each start until they fit the classes.", "What does it do at the start?"],
+   ["A renamed field can become a new empty column, while the old one is removed with its data.", "What happens when you rename a field?"],
+   ["Migrations are files that you can read and test before they change the real tables.", "What do you use instead?"]],
+  ["How can loading relations with TypeORM get slow?",
+   ["A relation that is loaded inside a loop sends one query for each entry.", "How many queries does a loop send?"],
+   ["`relations` or a join loads them together.", "How do you load them in one step?"],
+   ["Always loading every relation makes each query heavy, so you choose them for each case.", "Is loading everything always better?"]]]
+},
+"MyBatis": {
+ "what": "Database access for Java. You write the SQL yourself, and MyBatis turns the rows into objects.",
+ "why": "Full control over each query, which helps with complex or carefully tuned SQL.",
+ "cost": "Every query is written and changed by hand, and mistakes in it only show when it runs.",
+ "instead": "Spring Data JPA, jOOQ",
+ "docs": "https://mybatis.org/mybatis-3/",
+ "ask": [
+  ["What is the difference between `#{}` and `${}` in MyBatis?",
+   ["`#{}` passes the value as a parameter, so it can't become a command.", "What happens to a value in `#{}`?"],
+   ["`${}` puts the text into the query as it is, which allows SQL injection.", "What happens to a value in `${}`?"],
+   ["`${}` is only for names, such as the column to sort by, and they are chosen from a fixed list.", "When do you need `${}` at all?"]],
+  ["When would you choose MyBatis instead of JPA?",
+   ["When queries are complex or have to be tuned by hand.", "Which kind of queries speaks for it?"],
+   ["JPA saves writing for simple creating, reading, changing and deleting.", "What does JPA do for you?"],
+   ["MyBatis only sends what you wrote, while JPA decides itself when to load and save.", "Which one is easier to foresee?"]]]
+},
+"Redis": {
+ "what": "A database that keeps its data in memory. Values are found by their key, very quickly.",
+ "why": "Good for caches, sessions, limits and queues that several copies of a server share.",
+ "cost": "Memory costs more than disk, and after a crash the newest changes can be missing.",
+ "instead": "Valkey, Memcached, a table in the main database",
+ "docs": "https://redis.io/docs/latest/",
+ "ask": [
+  ["What happens to your project when Redis is empty or doesn't answer?",
+   ["A cache fills itself again, but until then the database gets much more work.", "Where does the data come from then?"],
+   ["Sessions or waiting jobs that are only in Redis are lost, unless Redis also writes them to the disk.", "What if nothing else has the data?"],
+   ["Code that only looks into a cache should go on without it instead of failing.", "What should the code do without an answer?"]],
+  ["How do you keep old values out of a cache in Redis?",
+   ["Each entry gets a time after which it is deleted.", "How does an entry disappear by itself?"],
+   ["After a change in the database, the code deletes or replaces the entry.", "What do you do after a change?"],
+   ["For a short time the two can still differ, so you decide where that is acceptable.", "Is the cache always right then?"]]]
+}
 }

@@ -118,6 +118,59 @@ test("follow a request to the database, and into the code", async () => {
   await look(page, "10-code");
 });
 
+test("each line of code in plain words", async () => {
+  await open("Code");
+  const code = page.getByRole("region", { name: /^Code of/ });
+  const sentences = code.locator("p");
+  await expect(sentences.first()).toBeVisible();
+  await page.getByLabel("Explain each line in plain words").uncheck();
+  await expect(sentences).toHaveCount(0);
+  await page.getByLabel("Explain each line in plain words").check();
+  await expect(sentences.first()).toBeVisible();
+  await code.locator("p").getByRole("link").first().click();
+  await page.waitForURL(/\/learn\/[a-z-]+$/);
+  await expect(page.getByRole("heading", { name: "In your project" })).toBeVisible();
+});
+
+test("learn the ideas behind the project", async () => {
+  await open("Lessons");
+  await heading("Learn");
+  await expect(page.getByText("In your project", { exact: true }).first()).toBeVisible();
+  await look(page, "10b-lessons");
+  const search = page.getByRole("searchbox", { name: "Search lessons and words" });
+  await search.fill("cookie");
+  await expect(page.getByRole("heading", { name: "Words" })).toBeVisible();
+  await expect(page.locator("dt", { hasText: /^cookie/i })).toBeVisible();
+  await search.fill("nothing-like-this");
+  await expect(page.getByText("Nothing here explains")).toBeVisible();
+  await search.fill("");
+  await page.getByRole("link", { name: /^REST: designing an API/ }).click();
+  await heading("REST: designing an API");
+  await page.getByText("Points of a good answer").first().click();
+  await expect(page.locator("details[open] li").first()).toBeVisible();
+  await look(page, "10c-lesson");
+  await page.getByRole("button", { name: "Ask me about this" }).click();
+  await page.waitForURL("**/practice/*");
+  await expect(page.getByRole("textbox")).toBeVisible();
+  await page.goto(`/projects/${project}/learn/no-such-lesson`);
+  await heading("This lesson doesn't exist");
+});
+
+test("the system design of the project", async () => {
+  await open("System design");
+  await heading("System design");
+  for (const name of ["What it has to do", "Rough numbers", "The parts", "What isn't there yet"])
+    await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+  await look(page, "10d-system-design");
+  await page.getByLabel("People a day").selectOption({ label: "1 million" });
+  await page.getByLabel("Requests from each person").fill("10");
+  await expect(page.getByText("10 million requests a day")).toBeVisible();
+  await expect(page.getByText("500 per second", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Practise system design" }).click();
+  await page.waitForURL("**/practice/*");
+  await page.goto(`/projects/${project}`);
+});
+
 test("learn about the technologies", async () => {
   await open("Technologies");
   await heading("Technologies");

@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AskMe, type Wish } from "@/components/practise";
-import { useProject } from "@/components/project";
-import { Address, Button, Card, codeLink, Evidence, inputLook, LinkButton, PageTitle, Rich } from "@/components/ui";
+import { ImportAgain, useProject } from "@/components/project";
+import { Address, Button, Card, codeLink, Evidence, inputLook, PageTitle, Rich } from "@/components/ui";
 import { count, short, split, summarize } from "@/lib/text";
 import type { Guide, Screen } from "@/lib/types";
 
@@ -250,21 +250,14 @@ function Start({ guide, project }: { guide: Guide; project: string }) {
 }
 
 export default function ExplainedPage() {
-  const { id, name, overview } = useProject();
+  const { id, overview } = useProject();
   const { guide } = overview;
   if (!guide) {
     return (
-      <PageTitle title="The whole project, explained">
-        <p>
-          {name} was imported before CodeTrace could explain a whole project. The uploaded file isn't kept, so please import it once more.
-          You also get the new questions then.
-        </p>
-        <div className="mt-5">
-          <LinkButton href="/projects/new" look="main">
-            Import it again
-          </LinkButton>
-        </div>
-      </PageTitle>
+      <>
+        <PageTitle title="The whole project, explained" />
+        <ImportAgain>the explanation and the new questions</ImportAgain>
+      </>
     );
   }
   const has: Record<(typeof CONTENTS)[number][0], boolean> = {

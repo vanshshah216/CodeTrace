@@ -35,6 +35,7 @@ GUIDES = {
     "milestone-1.md": "Milestone 1 - The project map.pdf", "milestone-2.md": "Milestone 2 - Computed questions.pdf",
     "milestone-3.md": "Milestone 3 - Your own words.pdf", "milestone-4.md": "Milestone 4 - The server.pdf",
     "milestone-5.md": "Milestone 5 - The website.pdf", "milestone-6.md": "Milestone 6 - Running it safely.pdf",
+    "milestone-7.md": "Milestone 7 - Learning.pdf",
 }
 BROWSERS = ["chrome", "msedge", r"C:\Program Files\Google\Chrome\Application\chrome.exe",
             r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"]
@@ -185,6 +186,23 @@ def output(name: str, given: str) -> str:
         told = Guide(Study(builder), build_questions(space), builder.build()).build()
         caption = "How the example shop is explained"
         text = "\n\n".join("\n".join([s["title"], *(f"    {line}" for line in s["text"])]) for s in told["story"])
+    elif name == "told":
+        from codetrace.learn import walks
+
+        said = {s["line"]: s["text"] for s in walks(space)[0][given]}
+        caption = f"{given}, told in plain words"
+        text = "\n".join(line for n, code in enumerate((EXAMPLE / given).read_text("utf-8").rstrip().split("\n"), 1)
+                         for line in ([f"      {said[n]}"] if n in said else []) + [f"{n:>3}   {code}"])
+    elif name == "design":
+        from codetrace.guide import Guide
+        from codetrace.learn import Learn
+        from codetrace.open_questions import OpenBuilder
+        from codetrace.study import Study
+
+        builder = OpenBuilder(space)
+        found = Learn(Guide(Study(builder), build_questions(space), builder.build())).build()["design"]["tight"]
+        caption = "The first bottlenecks of the example shop"
+        text = "\n\n".join("\n".join([t["title"], f"    {t['text']}", f"    Better: {t['better']}", *(f"    {e['path']}:{e['line']}  {e['text']}" for e in t["evidence"])]) for t in found)
     elif name == "plan":
         sys.path.insert(0, str(ROOTS["server"]))
         from datetime import date

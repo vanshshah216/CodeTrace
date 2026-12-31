@@ -648,3 +648,80 @@ Guide.of_next | Whether this page comes from the name of a file.
 _json | Reads JSON, and gives an empty result if it is broken.
 _count | `1 page`, `13 pages`.
 _list | `a, b and 3 more`.
+
+# walk.py
+Walk | Goes through one file from top to bottom and writes a sentence for each important line.
+Walk.__init__ | Remembers the file, its lines with and without secrets, and what the map knows about them.
+Walk.build | Runs everything and gives back the sentences, in the order of the lines.
+Walk.say | Puts a sentence above a line, and remembers which ideas it belongs to.
+Walk.idea | The first line of the file that uses an idea gets the link to its lesson.
+Walk.hidden | Whether a piece of code touches a line with a secret.
+Walk.names | Some names as a list, such as `a`, `b` and 3 more.
+Walk.block | Every statement of a block, with limits against hostile files.
+Walk.statement | Calls the function with the fitting name for one statement.
+Walk.on_import_statement | `import … from "…"`, and in Python `import …`.
+Walk.on_import_from_statement | Python's `from … import …`.
+Walk.gets | The sentence about an import: from a package, or from a file of the project.
+Walk.on_export_statement | `export`: what other files may use.
+Walk.on_lexical_declaration | `const` and `let`.
+Walk.on_field_declaration | A field of a Java class.
+Walk.on_public_field_definition | A field of a class in TypeScript.
+Walk.keep | A value gets a name: a function, a hook, an import with `require`, or an ordinary value.
+Walk.a_state | `useState`: what is remembered, how it starts, and what changes it.
+Walk.on_expression_statement | A statement that only consists of a value or a call.
+Walk.expression | Assignments, calls and everything else that stands alone on a line.
+Walk.is_field | Whether an assignment in Python describes a field of a class.
+Walk.a_call | A call on its own line: effects, changes of a state, middleware, answers, and all others.
+Walk.on_if_statement | `if`, with its condition.
+Walk.otherwise | `else` and `else if`.
+Walk.inner | What stands inside, with or without brackets around it.
+Walk.on_for_in_statement | `for … of` and `for … in`.
+Walk.on_for_statement | A loop that counts, and Python's `for`.
+Walk.on_enhanced_for_statement | Java's `for (a : b)`.
+Walk.on_while_statement | `while`.
+Walk.on_switch_statement | `switch`, with each of its cases.
+Walk.on_try_statement | `try`, with what runs after a failure and what always runs.
+Walk.on_with_statement | Python's `with`.
+Walk.on_return_statement | What a function gives back, or what the browser gets.
+Walk.on_throw_statement | `throw` and `raise`.
+Walk.on_assert_statement | Python's `assert`.
+Walk.on_break_statement | `break`, except at the end of a case.
+Walk.on_continue_statement | `continue`.
+Walk.function | The sentence about a function or component: its name and what it is given.
+Walk.parameters | The names that a function is given, also those taken out of an object.
+Walk.a_class | The sentence about a class or interface, and everything inside it.
+Walk.on_decorated_definition | Python functions with `@` lines above them.
+Walk.on_type_alias_declaration | `type …` in TypeScript.
+Walk.a_shape | The fields that a type or interface describes.
+Walk.evaluate | Describes a value: what is done, or what is there.
+Walk.calling | Describes a call: with data, with a request, with a well-known function, or with an ordinary one.
+Walk.attribute | What an event such as `onClick` runs.
+Walk.inserted | A condition or a repetition inside of what is drawn.
+listed | `a, b and 3 more`.
+_text | The text of a node.
+_upper | The same text with a large first letter.
+_arguments | What a call is given.
+_tag | The name of a JSX element, if the node opens one.
+
+# learn.py
+Idea | What the project has to do with one idea: sentences and lines.
+Learn | Finds out what somebody can learn from a project.
+Learn.__init__ | Runs the walk through all files and looks for loops.
+Learn.build | The ideas with their lines, and the design of the system.
+Learn.add | Adds a sentence and its lines to an idea.
+Learn.look | Looks for every idea, in all three ways.
+Learn.sign | Looks for one idea by its packages and its typical words.
+Learn.owned | The files that the author wrote.
+Learn.central | The files that answer requests or show a page.
+Learn.look_modules | How many files there are, which one is used most, and searches inside loops.
+Learn.look_pages | The pages, and where they are drawn.
+Learn.look_server | Requests, methods, checks, layers and settings.
+Learn.look_data | What is stored, and queries inside loops.
+Learn.look_design | The big parts, and what the server keeps in its memory.
+Learn.look_work | Tests, and files that build or release the project.
+Learn.reasons | Ideas that weren't found, if the project gives a reason to need them.
+Learn.gaps | All these reasons.
+Learn.direct | Pages that ask a hosted database without an own server.
+Learn._parts | Browser, server, database, memory and other services, each with its sentence.
+Learn.parts | The same list, for the page.
+Learn.for_visitors | Whether somebody waits for this line, or only a script runs it.

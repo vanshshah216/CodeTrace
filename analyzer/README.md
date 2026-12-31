@@ -99,12 +99,13 @@ PUT /api/orders/:id/pay  (express, exact)
 | 6. Find the database | `database.py` | Finds reads, writes and deletes |
 | 7. Build flows | `flows.py` | Joins it all into one path per request |
 | 8. Rule things out | `reach.py`, `matching.py` | Works out what a function *might* reach, and which route really gets a request |
-| 9. Write questions | `questions.py`, `drills.py`, `syntax.py` | Builds 8 kinds of question and 4 kinds of break-it drill |
+| 9. Write questions | `questions.py`, `parts.py`, `screens.py`, `drills.py`, `syntax.py` | Builds 17 kinds of question and 4 kinds of break-it drill |
 | 10. Ask them | `quiz.py` | Picks a mix, checks replies, shows the lines that prove the answer |
 | 11. Open questions | `open_questions.py`, `interview.py` | Builds open questions with their proven facts, and asks them |
 | 12. Explain | `explain.py` | Lets an AI explain the code, and drops every sentence that doesn't match it |
 | 13. Grade | `grade.py`, `disputes.py` | Lets an AI compare an answer with the facts, checks the words it quotes, picks follow-ups, and saves verdicts you disagree with |
-| 14. Talk to an AI | `redact.py`, `keys.py`, `gateway.py`, `ai.py` | Removes secrets, asks the user, and gets a checked reply |
+| 14. Teach | `walk.py`, `learn.py` | Says what each line does, finds the ideas of `ideas.json` in the project, and describes its system design |
+| 15. Talk to an AI | `redact.py`, `keys.py`, `gateway.py`, `ai.py` | Removes secrets, asks the user, and gets a checked reply |
 
 `analyze.py` runs steps 2 to 6. `model.py` defines the result. `isolate.py` runs steps 2 to 9, and the building of open questions, in a separate process, which is stopped after 3 minutes or at 2 GB of memory.
 

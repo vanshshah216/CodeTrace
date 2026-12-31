@@ -28,6 +28,7 @@ class Workspace:
     resolver: Resolver
     understood: set[tuple[str, str]]  # (caller, text) of calls known to be database operations
     notes: dict[str, str] = field(default_factory=dict)  # README and the like
+    tools: list[str] = field(default_factory=list)  # names of files such as Dockerfile
     _lines: dict[str, list[str]] = field(default_factory=dict)
     _safe: dict[str, list[str]] = field(default_factory=dict)
 
@@ -55,6 +56,7 @@ def open_workspace(root: Path | str) -> Workspace:
     found = discover(Path(root))
     space = read_workspace(found.sources, found.configs, found.skipped)
     space.notes = found.notes
+    space.tools = found.tools
     return space
 
 

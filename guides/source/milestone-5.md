@@ -3,14 +3,14 @@
 <p class="lead" markdown="1">Milestone 5 of CodeTrace: what people see. How the pages are built, where their data comes from, how a stranger's code is shown safely, and where each part of the code is.</p>
 
 <div class="box" markdown="1">
-**In short.** The website has 19 pages, made with Next.js, React and TypeScript. It holds no knowledge of its own: everything it shows comes from the API of Milestone 4.
+**In short.** The website has 22 pages, made with Next.js, React and TypeScript. It holds no knowledge of its own: everything it shows comes from the API of Milestone 4.
 
 One rule shapes the whole design: **the yellow marker means “this line proves it”**. Every statement about your code stands next to its line, and one click opens the file at that place.
 </div>
 
 **How to use this guide.** Look at sections 1 and 2 first, with the website open. Then read sections 4 to 8 with the code beside you. Section 10 has questions an interviewer may ask you. Section 11 lists every file.
 
-Code places look like this: [[web/lib/api.ts:api]]. Files that start with `web/` are in `web/src/`. Line numbers are those of the code on 30 December 2026.
+Code places look like this: [[web/lib/api.ts:api]]. Files that start with `web/` are in `web/src/`. Line numbers are those of the code on 31 December 2026.
 
 CONTENTS
 
@@ -24,14 +24,16 @@ The marker is used for nothing else, except for your own words and choices. If a
 
 ## 2. The pages {: .new }
 
-The menu follows the way someone prepares: first understand, then practise, then defend.
+The menu follows the way someone prepares: first understand, then learn, then practise, then defend.
 
 | Group | Page | What it is for |
 |---|---|---|
 | Understand | Overview | The project in one picture, and what an interviewer could ask about |
 | | Whole project | Everything explained in sentences: how it works, one way through it, every page, every file |
 | | Requests | Each request from the screen to the database |
-| | Code | Every file, with what each function uses and what uses it |
+| | Code | Every file, with a sentence above each line, what each function uses and what uses it |
+| Learn | Lessons | The ideas behind the project, each with your own code as the example |
+| | System design | The project as a system: its parts, rough numbers, the first bottlenecks |
 | | Technologies | What you use, where, and typical questions about it |
 | Practise | Practice | Quiz, written answers, mock interview, system design |
 | | Progress | What you can defend, what is weak, the last three weeks |
@@ -39,6 +41,8 @@ The menu follows the way someone prepares: first understand, then practise, then
 | Defend | Introduction | Your two-minute introduction, with its length when spoken |
 | | Decisions | Why you chose something, what else was possible, and its drawback |
 | | Resume check | Each line of your resume compared with the code |
+
+The two new pages, “Lessons” and “System design”, have their own guide: Milestone 7.
 
 Outside a project there are the start page, the page about accuracy, login, sign up, recovery, settings and the list of projects.
 
@@ -151,9 +155,9 @@ These are not only intentions. A test opens every page in light, in dark and on 
 
 | Check | Result |
 |---|---|
-| 24 small tests of the logic in `web/lib` | All pass |
-| 19 steps in a real browser: two people sign up, import a project, take a quiz and an interview, plan, forget their password, and delete everything | All pass |
-| The same 19 steps with a real shop project from GitHub | All pass, after three repairs |
+| 28 small tests of the logic in `web/lib` | All pass |
+| 22 steps in a real browser: two people sign up, import a project, read lessons, take a quiz and an interview, plan, forget their password, and delete everything | All pass |
+| The same 22 steps with a real shop project from GitHub | All pass, after three repairs |
 | Accessibility rules on every page, light, dark and phone | No problem found |
 | Types and code style | Clean |
 | Known flaws in the JavaScript libraries | None |
@@ -203,6 +207,7 @@ The logic is separate from the screen, so small tests cover it quickly. One long
 | `web/lib/architecture.ts` | {{lines web/lib/architecture.ts}} | What the picture of the parts shows |
 | `web/lib/highlight.ts` | {{lines web/lib/highlight.ts}} | Coloured code as data |
 | `web/lib/tree.ts` | {{lines web/lib/tree.ts}} | Files as folders |
+| `web/lib/learn.ts` | {{lines web/lib/learn.ts}} | Lessons in order, the search, and the rough numbers (Milestone 7) |
 | `web/lib/days.ts` | {{lines web/lib/days.ts}} | The last three weeks, with empty days |
 
 ### Parts that pages share
@@ -219,6 +224,7 @@ The logic is separate from the screen, so small tests cover it quickly. One long
 | `web/components/quiz.tsx` | {{lines web/components/quiz.tsx}} | A question with options |
 | `web/components/written.tsx` | {{lines web/components/written.tsx}} | A question that is answered in words |
 | `web/components/feedback.tsx` | {{lines web/components/feedback.tsx}} | Marks, marking yourself, disagreeing, explanations |
+| `web/components/learn.tsx`, `load.tsx` | | Links to lessons, and the calculator (Milestone 7) |
 | `web/components/practise.tsx` | {{lines web/components/practise.tsx}} | Starts a practice about a chosen thing |
 | `web/components/ai-permission.tsx` | {{lines web/components/ai-permission.tsx}} | Whether an AI may see parts of this project |
 | `web/components/brand.tsx` | {{lines web/components/brand.tsx}} | The name and its sign |
@@ -236,6 +242,9 @@ The logic is separate from the screen, so small tests cover it quickly. One long
 | `projects/[id]/explained/page.tsx` | {{lines web/app/projects/[id]/explained/page.tsx}} | Whole project |
 | `projects/[id]/requests/page.tsx` | {{lines web/app/projects/[id]/requests/page.tsx}} | Requests |
 | `projects/[id]/code/page.tsx` | {{lines web/app/projects/[id]/code/page.tsx}} | Code |
+| `projects/[id]/learn/page.tsx` | {{lines web/app/projects/[id]/learn/page.tsx}} | Lessons |
+| `projects/[id]/learn/[lesson]/page.tsx` | {{lines web/app/projects/[id]/learn/[lesson]/page.tsx}} | One lesson |
+| `projects/[id]/design/page.tsx` | {{lines web/app/projects/[id]/design/page.tsx}} | System design |
 | `projects/[id]/technologies/page.tsx` | {{lines web/app/projects/[id]/technologies/page.tsx}} | Technologies |
 | `projects/[id]/practice/page.tsx` | {{lines web/app/projects/[id]/practice/page.tsx}} | Choose a practice |
 | `projects/[id]/progress/page.tsx` | {{lines web/app/projects/[id]/progress/page.tsx}} | Progress |

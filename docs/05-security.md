@@ -74,6 +74,17 @@ The attack script now also damages the README, `package.json` and the other sett
 
 The new page shows text from strangers (README, page titles, commands). It is shown as plain text, never as HTML or as a link, and secrets and e-mail addresses are removed first.
 
+Checked again on 31 December 2026, when the lessons, the page "System design" and the sentences above each line were added:
+
+| New part | What could go wrong | What prevents it |
+|---|---|---|
+| Sentences about lines quote code | A password could appear in a sentence, although it is removed from the code beside it | A line with a secret is never quoted. Tests look for secrets in the sentences, in the analyzer and in the reply of the server |
+| The walk through each file | A file with thousands of blocks inside each other could keep it busy | Limits: 40 blocks deep, 1,500 sentences for a file, 60,000 for a project. The attack script now tries to break it |
+| The address `/api/ideas` | One more way in | It needs a login, reads nothing from the database, and sends the same lessons to everybody |
+| The new column in the database | A change could damage saved projects | It only adds an empty list. A backup was made first, and all counts were the same afterwards |
+
+Two runs of the attack script over 26 real projects tried 6,700 damaged files, 89 damaged projects, 2,700 damaged ZIP files and 36 pieces of code that are made to run forever. Nothing got through. All 41 protections of the server were removed one at a time again, and the tests noticed each one. No known flaws were found in the Python and JavaScript libraries.
+
 ## The server, the website and the containers
 
 Checked on 29 December 2026, after Milestones 4 to 6. Now strangers can reach CodeTrace, so the question is: what can someone do from the outside, and what if one part is taken over anyway? The [design](07-platform-design.md#threats-and-answers) lists each threat with its answer.

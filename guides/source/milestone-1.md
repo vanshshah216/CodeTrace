@@ -75,7 +75,7 @@ These are the files of the program that belong to Milestone 1:
 | `analyze.py` | {{lines analyze.py}} | Runs steps 2 to 6 in order |
 | `model.py` | {{lines model.py}} | The data types of the finished map |
 
-`reach.py`, `matching.py`, `questions.py`, `screens.py`, `parts.py`, `drills.py`, `quiz.py` and `syntax.py` belong to Milestone 2 and have their own guide. `report.py`, `study.py` and `guide.py` are in the guide of Milestone 4.
+`reach.py`, `matching.py`, `questions.py`, `screens.py`, `parts.py`, `drills.py`, `quiz.py` and `syntax.py` belong to Milestone 2 and have their own guide. `report.py`, `study.py` and `guide.py` are in the guide of Milestone 4, `walk.py` and `learn.py` in that of Milestone 7.
 
 ## 3. The whole idea
 

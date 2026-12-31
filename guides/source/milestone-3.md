@@ -12,7 +12,7 @@ The AI never decides what is true. It must quote your words for each verdict, an
 
 **How to use this guide.** Read sections 1 to 3 first. They hold the idea. Then read sections 4 to 9 with the code open beside you. Section 11 has questions an interviewer may ask you. Section 12 lists every function.
 
-Code places look like this: [[grade.py:check]]. That means the file `grade.py`, line {{line grade.py check}}, inside `analyzer/src/codetrace/`. Line numbers are those of the code on 30 December 2026.
+Code places look like this: [[grade.py:check]]. That means the file `grade.py`, line {{line grade.py check}}, inside `analyzer/src/codetrace/`. Line numbers are those of the code on 31 December 2026.
 
 CONTENTS
 

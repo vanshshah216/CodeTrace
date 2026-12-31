@@ -10,7 +10,7 @@ import type { Claim } from "@/lib/types";
 const SIGNS = {
   found: { icon: Check, look: "text-good", word: "Found" },
   missing: { icon: X, look: "text-bad", word: "Not found" },
-  unknown: { icon: CircleHelp, look: "text-warn", word: "Not checked" },
+  unknown: { icon: CircleHelp, look: "text-warn", word: "Can't tell" },
   number: { icon: Hash, look: "text-warn", word: "Number" },
 };
 

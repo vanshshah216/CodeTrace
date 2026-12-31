@@ -105,6 +105,8 @@ docker compose up -d --wait
 
 `migrate` changes the tables before the new version starts. Dependabot proposes updates of the libraries each week, and the automatic checks run them all.
 
+Some new features need something that is only worked out during the import. Projects from before stay as they are. The website then says so and offers to import them again.
+
 ## Watch it
 
 `status` prints the numbers and ends with 1 if something is wrong. A program that watches can call it every five minutes. From the outside, `https://your-domain/api/health` answers `{"ok": true}` as long as the API reaches the database.

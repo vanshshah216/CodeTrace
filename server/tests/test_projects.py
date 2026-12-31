@@ -33,9 +33,10 @@ def test_files_come_without_secrets(ada, shop, roles):
     assert [f["path"] for f in files] == sorted(FILES)
     file = ada("GET", f"/projects/{shop}/file?path=auth.js", 200)
     assert "[removed]" in file["text"] and file["symbols"][0]["name"] == "protect"
+    assert {"line": 9, "text": "Only if `!req.user.isAdmin`. Answers the browser with status 403 (not allowed).", "ideas": ["http"]} in file["steps"]
     ada("GET", f"/projects/{shop}/file?path=../../etc/passwd", 404)
     with roles["owner"]() as db:
-        everything = json.dumps([[f.text, f.symbols] for f in db.scalars(select(File))]) + json.dumps([q.body for q in db.scalars(select(Question))])
+        everything = json.dumps([[f.text, f.symbols, f.steps] for f in db.scalars(select(File))]) + json.dumps([q.body for q in db.scalars(select(Question))])
     assert "SHOULD-NOT-BE-SEEN" not in everything + json.dumps(ada("GET", f"/projects/{shop}", 200))
 
 

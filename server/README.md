@@ -5,7 +5,7 @@ The API, the job queue and both workers. The design and its reasons are in [docs
 ```
 src/codetrace_server/
   main.py        entrance: size, origin, headers, log, errors
-  api/           accounts, projects, practice, preparation (progress, plan, decisions, resume)
+  api/           accounts, projects, practice, preparation (progress, plan, decisions, resume), ideas (the lessons)
   worker.py      online: GitHub and AI. offline: opens the projects of strangers
   jobs.py        the queue in PostgreSQL
   grading.py     from an answer to marks

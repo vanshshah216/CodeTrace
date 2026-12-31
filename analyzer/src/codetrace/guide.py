@@ -50,7 +50,7 @@ FRAMES = {"layout": "The frame around every page in its folder.", "loading": "Sh
           "error": "Shown when a page in its folder fails.", "not-found": "Shown when an address leads nowhere."}
 BEFORE_ALL = re.compile(r"^(?:.*/)?(?:src/)?(?:middleware|proxy)\.[jt]s$")  # Next.js runs this file before pages and requests
 OLD = re.compile(r"(?:^|/)(?:migrations|alembic)/")  # how the tables came to be, step by step
-TABLES = {"MongoDB": "collection", "MongoDB with Mongoose": "collection", "Supabase": "table", "PostgreSQL": "table", "SQLite": "table"}
+TABLES = {"MongoDB": "collection", "MongoDB with Mongoose": "collection", "Supabase": "table", "PostgreSQL": "table", "MySQL": "table", "SQLite": "table"}
 
 # What a tool wrote into the README or the page, and not the author.
 BEGINNING = 20_000  # characters of a README. What the project is stands at the top
@@ -76,7 +76,8 @@ class Guide:
         self.settings = self.parts.settings()
         self.packages = self.parts.packages()
         self.websites = study.open.technologies().get("the website", {})
-        self.databases = [name for name in study.open.technologies().get("the database", {})]
+        self.stores = study.open.technologies().get("the database", {})  # name -> the lines that import it
+        self.databases = [name for name in self.stores if name != "MongoDB" or "MongoDB with Mongoose" not in self.stores]
         self.ops = [op for op in self.project.db_ops if not is_test(op.path) and not OLD.search(op.path)]
         self.routes = self.b.routes
         self.guards = {r.id: self.b.guards[r.id] for r in self.routes}

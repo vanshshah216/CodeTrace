@@ -7,8 +7,10 @@ import {
   Code,
   FileText,
   Gauge,
+  GraduationCap,
   LoaderCircle,
   Mic,
+  Network,
   PanelLeft,
   Route as RouteIcon,
   Scale,
@@ -43,6 +45,13 @@ const PLACES = [
       ["/explained", "Whole project", BookText],
       ["/requests", "Requests", RouteIcon],
       ["/code", "Code", Code],
+    ],
+  },
+  {
+    name: "Learn",
+    items: [
+      ["/learn", "Lessons", GraduationCap],
+      ["/design", "System design", Network],
       ["/technologies", "Technologies", BookOpen],
     ],
   },
@@ -73,11 +82,12 @@ function SideMenu({ id, close }: { id: string; close: () => void }) {
           <h2 className="mb-1.5 px-3 font-sans text-sm font-medium tracking-normal text-soft">{group.name}</h2>
           <ul>
             {group.items.map(([place, name, Icon]) => {
-              const here = path === `/projects/${id}${place}`;
+              const address = `/projects/${id}${place}`;
+              const here = path === address || (!!place && path.startsWith(`${address}/`));
               return (
                 <li key={name}>
                   <Link
-                    href={`/projects/${id}${place}`}
+                    href={address}
                     onClick={close}
                     aria-current={here ? "page" : undefined}
                     className={`flex min-h-10 items-center gap-3 rounded-lg px-3 ${here ? "bg-sunk font-medium text-ink shadow-[inset_3px_0_var(--marker)]" : "text-soft hover:bg-sunk hover:text-ink"}`}
@@ -191,6 +201,45 @@ function Importing({ project }: { project: Project }) {
         ))}
       </ol>
     </>
+  );
+}
+
+/** For projects from before a new kind of explanation existed. The uploaded file isn't kept. */
+export function ImportAgain({ children }: { children: ReactNode }) {
+  const project = useProject();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const router = useRouter();
+  async function again() {
+    setBusy(true);
+    setError("");
+    try {
+      const { id } = await api<{ id: string }>("POST", "/projects/github", { url: project.url });
+      router.push(`/projects/${id}`);
+    } catch (problem) {
+      setError(message(problem));
+      setBusy(false);
+    }
+  }
+  return (
+    <Notice className="mb-8 max-w-3xl">
+      <p>
+        {project.name} was imported before CodeTrace could do this. Import it once more to see {children}. This one and your answers stay
+        until you delete them.
+      </p>
+      <div className="mt-3">
+        {project.source === "github" ? (
+          <Button look="main" busy={busy} onClick={again}>
+            Import it again from GitHub
+          </Button>
+        ) : (
+          <LinkButton href="/projects/new" look="main">
+            Upload it again
+          </LinkButton>
+        )}
+      </div>
+      {error && <p className="mt-3 text-bad">{error}</p>}
+    </Notice>
   );
 }
 

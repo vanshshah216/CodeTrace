@@ -30,6 +30,7 @@ MODES = {
     "interview": ("open", ("pitch", "request", "page", "change", "choice", "design", "technology")),
     "design": ("open", ("design",)),
     "technology": ("open", ("technology",)),
+    "ideas": ("open", ("idea",)),
     "introduction": ("open", ("pitch",)),
     "weak": ("", ()),
 }
@@ -39,10 +40,10 @@ TEXT = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max
 
 
 class Wanted(Body):
-    mode: Literal["quiz", "open", "interview", "design", "technology", "introduction", "weak"]
+    mode: Literal["quiz", "open", "interview", "design", "technology", "ideas", "introduction", "weak"]
     count: int = Field(5, ge=1, le=20)
     skill: Annotated[str, StringConstraints(max_length=40)] = ""
-    about: Annotated[str, StringConstraints(max_length=2000)] = ""  # a file, function, route or technology
+    about: Annotated[str, StringConstraints(max_length=2000)] = ""  # a file, function, route, technology or lesson
 
 
 class Given(Body):

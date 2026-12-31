@@ -130,6 +130,6 @@ export default function PracticePage() {
 }
 
 function modeOf(skill: string): Mode {
-  if (skill === "technology" || skill === "design") return skill;
+  if (skill === "technology" || skill === "design" || skill === "ideas") return skill;
   return skill === "decisions" ? "open" : "quiz";
 }

@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from test_rights import BODIES, addresses
 
 from codetrace_server.api.common import Body
+from codetrace_server.api.ideas import GROUPS, IDEAS
 
 NASTY = [
     "\x00", "a\x00b", "\ud800", "\u202eabc", "%s%n{0}${x}", "' or 1=1 --", "../../etc/passwd", "\\", "%", "_" * 3000, "\r\nx-evil: 1", "🙂" * 500, " ", "",
@@ -35,6 +36,8 @@ ALL_BODIES = {
 STAYS = {"DELETE /projects/{project_id}", "DELETE /auth/me", "POST /auth/logout"}  # they would end the test
 INSIDE = re.compile(r"Traceback|psycopg|sqlalchemy|pydantic|\bselect\b.*\bfrom\b|site-packages|codetrace_server", re.IGNORECASE)
 
+LESSONS = {"groups": GROUPS, "ideas": IDEAS}  # they explain such words, and are the same for every request
+
 
 @pytest.fixture
 def target(app, ada, shop, monkeypatch):
@@ -53,7 +56,7 @@ def fire(person, problems, what, method, path, **more):
     took = time.perf_counter() - start
     if reply.status_code >= 500:
         problems.append(f"{reply.status_code}: {what}")
-    elif INSIDE.search(reply.text):
+    elif INSIDE.search(reply.text) and reply.json() != LESSONS:
         problems.append(f"tells about the inside: {what}")
     elif reply.status_code >= 400 and set(reply.json()) != {"error"}:
         problems.append(f"no clear text: {what}")

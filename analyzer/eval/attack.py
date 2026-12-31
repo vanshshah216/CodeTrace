@@ -22,6 +22,7 @@ from codetrace.ingest import IngestError, open_project
 from codetrace.interview import read_open_questions
 from codetrace.isolate import run_limited
 from codetrace.languages import extract
+from codetrace.learn import walks
 from codetrace.report import report_on
 
 SIGNS = b"(){}[]<>,;:=.'\"`@\n \\/*\x00\xff"
@@ -32,6 +33,8 @@ HEAVY = {
     "unfinished assignments": SERVER + "function go() {\n" + "a = (\n" * 60_000,
     "endless save hooks": SERVER + 's.pre("save", (\n' * 40_000,
     "deep brackets": SERVER + "x = " + "[" * 400_000,
+    "blocks inside blocks": SERVER + "if (a) {\n" * 40_000 + "b();" + "}\n" * 40_000,
+    "functions inside functions": SERVER + "f(() => {\n" * 30_000 + "})\n" * 30_000,
 }
 
 
@@ -51,14 +54,18 @@ def bug(error: Exception) -> str:
 
 
 def damaged_files(spaces: list[Workspace], seconds: float, rng: random.Random) -> tuple[int, Counter]:
-    """Thousands of damaged files, each read alone."""
+    """Thousands of damaged files, each read alone and told in plain words."""
     files = [(path, source) for space in spaces for path, source in space.sources.items() if 200 < len(source) < 20_000]
     crashes, tried, end = Counter(), 0, time.monotonic() + seconds
     while time.monotonic() < end:
         path, source = rng.choice(files)
         tried += 1
         try:
-            extract(path, damage(source, rng))
+            broken = damage(source, rng)
+            extract(path, broken)
+            told, _ = walks(read_workspace({path: broken}))
+            if any(not 1 <= step["line"] <= broken.count(b"\n") + 1 for step in told.get(path, [])):
+                crashes["a sentence about a line that does not exist"] += 1
         except Exception as error:  # noqa: BLE001
             crashes[bug(error)] += 1
     return tried, crashes
@@ -109,12 +116,16 @@ def damaged_zips(seconds: float, rng: random.Random) -> tuple[int, Counter]:
     return tried, crashes
 
 
+def read_plain_words(folder: str) -> int:
+    return sum(map(len, walks(open_workspace(folder))[0].values()))
+
+
 def heavy_code() -> tuple[int, Counter]:
     slow = Counter()
     for name, code in HEAVY.items():
         with tempfile.TemporaryDirectory() as folder:
             Path(folder, "a.js").write_text(code, "utf-8")
-            for work in (read_questions, read_open_questions):
+            for work in (read_questions, read_open_questions, read_plain_words):
                 started = time.monotonic()
                 try:
                     run_limited(work, folder, seconds=5)
@@ -123,7 +134,7 @@ def heavy_code() -> tuple[int, Counter]:
                         slow[f"{name}: {error}"] += 1
                 if time.monotonic() - started > 15:
                     slow[f"{name}: not stopped in time"] += 1
-    return 2 * len(HEAVY), slow
+    return 3 * len(HEAVY), slow
 
 
 if __name__ == "__main__":

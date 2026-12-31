@@ -85,6 +85,35 @@ export type Guide = {
   first: Place[];
 };
 
+/** What the project has to do with a lesson. `next`: it isn't used, but good to know. */
+export type Learned = { id: string; state: "found" | "next"; text: string[]; evidence: Place[] };
+type By = { kind: "request" | "page"; name: string };
+export type Design = {
+  things: { name: string; read: By[]; changed: By[] }[];
+  parts: { id: string; name: string; text: string; fails: string; grows: string; idea: string; evidence: Place[] }[];
+  tight: { title: string; text: string; better: string; idea: string; evidence: Place[] }[];
+  busiest: { page: string; reads: string[]; requests: number; evidence: Place[] } | null;
+};
+
+/** The same for every project. */
+export type Lesson = {
+  id: string;
+  group: string;
+  title: string;
+  gist: string;
+  text: string[];
+  steps: string[];
+  cost: string;
+  mistakes: string[];
+  when: string;
+  words: Record<string, string>;
+  docs: { title: string; url: string };
+  ask: { prompt: string; points: string[] }[];
+  flow?: string[];
+  code?: string;
+};
+export type Lessons = { groups: { id: string; title: string; text: string }[]; ideas: Lesson[] };
+
 export type Overview = {
   summary: Summary;
   technologies: Technology[];
@@ -92,6 +121,7 @@ export type Overview = {
   models: Model[];
   findings: Finding[];
   guide?: Guide; // missing in projects from before this existed
+  learn?: { ideas: Learned[]; design: Design }; // this too
   seconds: number;
 };
 
@@ -108,9 +138,11 @@ export type CodeSymbol = {
   used_by: { id: string; kind: string; line: number }[];
   data: { action: string; target: string; line: number }[];
 };
-export type CodeFile = Omit<FileHead, "symbols"> & { text: string; symbols: CodeSymbol[] };
+/** One line of code in plain words. */
+export type Step = { line: number; text: string; ideas: string[] };
+export type CodeFile = Omit<FileHead, "symbols"> & { text: string; symbols: CodeSymbol[]; steps: Step[] };
 
-export type Mode = "quiz" | "open" | "interview" | "design" | "technology" | "introduction" | "weak";
+export type Mode = "quiz" | "open" | "interview" | "design" | "technology" | "ideas" | "introduction" | "weak";
 export type Verdict = "stated" | "contradicted" | "missing" | "can't tell";
 export type Mark = { verdict: Verdict; quote: string; problem: string; hinted: boolean; disputed: boolean };
 export type Fact = { text: string; evidence: Place[] };

@@ -29,6 +29,10 @@ TEST = re.compile(r"(^|/)(tests?|__tests__|__mocks__|spec|e2e|cypress)/|(^|/)(te
 MAX_BYTES = 1_000_000
 # What a project says about itself. Only for reading, never to analyze.
 NOTES = re.compile(r"^(readme(\.(md|rst|txt))?|index\.html)$", re.IGNORECASE)
+# Files that build, test or release a project. Only their names are used, never what stands in them.
+TOOLS = re.compile(r"(?:^|/)(?:[\w.-]*Dockerfile[\w.-]*|(?:docker-)?compose[\w.-]*\.ya?ml|vercel\.json|netlify\.toml|Procfile|render\.yaml|fly\.toml|railway\.(?:json|toml)"
+                   r"|Jenkinsfile|\.gitlab-ci\.yml|\.travis\.yml|\.env(?:\.(?:local|production|development))?)$|(?:^|/)\.(?:github/workflows|circleci)/[\w.-]+\.ya?ml$")
+MOST_TOOLS = 50
 # The parts of shadcn/ui. A command copies them into a project, so nobody has to defend them line by line.
 READY_MADE = frozenset("""
     accordion alert alert-dialog aspect-ratio avatar badge breadcrumb button button-group calendar card carousel chart checkbox collapsible
@@ -45,6 +49,7 @@ class Discovered:
     configs: dict[str, str] = field(default_factory=dict)
     skipped: list[dict] = field(default_factory=list)
     notes: dict[str, str] = field(default_factory=dict)
+    tools: list[str] = field(default_factory=list)
 
 
 def discover(root: Path) -> Discovered:
@@ -61,6 +66,8 @@ def discover(root: Path) -> Discovered:
             suffix = full.suffix.lower()
             if full.is_symlink():
                 continue
+            if TOOLS.search(path) and len(found.tools) < MOST_TOOLS:
+                found.tools.append(path)
             if CONFIGS.match(name):
                 if full.stat().st_size <= MAX_BYTES:
                     found.configs[path] = full.read_text("utf-8", "replace")

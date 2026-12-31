@@ -90,6 +90,7 @@ class File(Base):
     test: Mapped[bool]
     text: Mapped[str]  # without secrets
     symbols: Mapped[list]
+    steps: Mapped[list] = mapped_column(server_default=text("'[]'"))  # what the lines do, in plain words
     __table_args__ = (UniqueConstraint("project_id", "path"),)
 
 
@@ -113,7 +114,7 @@ class Practice(Base):
     __tablename__ = "practices"
     id: Mapped[uuid.UUID] = key()
     project_id: Mapped[uuid.UUID] = belongs("projects", index=True)
-    mode: Mapped[str]  # quiz, interview, design, technology
+    mode: Mapped[str]  # one of `MODES` in api/practice.py
     created: Mapped[datetime] = now()
 
 

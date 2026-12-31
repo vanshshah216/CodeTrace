@@ -29,8 +29,9 @@ ALSO = {
     "Tailwind": ("Tailwind CSS",), "React Query": ("TanStack Query",),
 }
 # Often claimed, but nothing that the analyzer looks for. So it says that it can't tell.
-UNKNOWN = ("Docker", "Kubernetes", "Kafka", "Redis", "RabbitMQ", "GraphQL", "TypeScript", "WebSocket", "AWS", "Azure", "GCP", "CI/CD", "Microservices",
-           "Elasticsearch", "Machine Learning", "TensorFlow", "PyTorch", "OAuth", "PayPal", "Firebase", "MySQL", "Angular", "Vue")
+BEHIND = ("PostgreSQL", "Postgres", "MySQL", "SQLite", "MongoDB", "Redis")  # often used through another library, so that only the settings name them
+UNKNOWN = ("Docker", "Kubernetes", "Kafka", "RabbitMQ", "GraphQL", "TypeScript", "WebSocket", "AWS", "Azure", "GCP", "CI/CD", "Microservices",
+           "Elasticsearch", "Machine Learning", "TensorFlow", "PyTorch", "OAuth", "PayPal", "Firebase", "Angular", "Vue")
 
 
 class Decided(Body):
@@ -149,6 +150,8 @@ def check_line(line: str, overview: dict) -> dict:
         if found:
             place = found["evidence"][0]
             notes.append({"name": name, "kind": "found", "text": f"Found in {found['files']} file{'s' if found['files'] > 1 else ''}, for example {place['path']}:{place['line']}."})
+        elif name in BEHIND:
+            notes.append({"name": name, "kind": "unknown", "text": "No package for it was found. It can also stand in the settings, or be used through another library. Know where it is."})
         else:
             notes.append({"name": name, "kind": "missing", "text": "Not found in the code. Be ready to show where it is, or leave it out."})
     for name in ("Python", "JavaScript", "TypeScript", "Java"):

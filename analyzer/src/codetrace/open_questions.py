@@ -34,13 +34,19 @@ CHOICES = {
     "@prisma/client": ("Prisma", "the database"), "sequelize": ("Sequelize", "the database"), "pymongo": ("MongoDB", "the database"),
     "psycopg2": ("PostgreSQL", "the database"), "pg": ("PostgreSQL", "the database"), "sqlite3": ("SQLite", "the database"),
     "org.springframework.data": ("Spring Data", "the database"), "@supabase/supabase-js": ("Supabase", "the database"),
+    "@supabase/ssr": ("Supabase", "the database"), "mongodb": ("MongoDB", "the database"), "motor": ("MongoDB", "the database"),
+    "asyncpg": ("PostgreSQL", "the database"), "psycopg": ("PostgreSQL", "the database"), "postgres": ("PostgreSQL", "the database"),
+    "@vercel/postgres": ("PostgreSQL", "the database"), "better-sqlite3": ("SQLite", "the database"), "aiosqlite": ("SQLite", "the database"),
+    "mysql": ("MySQL", "the database"), "mysql2": ("MySQL", "the database"), "pymysql": ("MySQL", "the database"), "drizzle-orm": ("Drizzle", "the database"),
+    "typeorm": ("TypeORM", "the database"), "@nestjs/typeorm": ("TypeORM", "the database"), "org.apache.ibatis": ("MyBatis", "the database"),
+    "redis": ("Redis", "data that must be there quickly"), "ioredis": ("Redis", "data that must be there quickly"), "@upstash/redis": ("Redis", "data that must be there quickly"),
     "jsonwebtoken": ("JSON Web Tokens", "logins"), "jwt": ("JSON Web Tokens", "logins"), "jose": ("JSON Web Tokens", "logins"),
     "io.jsonwebtoken": ("JSON Web Tokens", "logins"), "express-session": ("server sessions", "logins"), "flask_login": ("Flask-Login", "logins"),
     "bcrypt": ("bcrypt", "passwords"), "bcryptjs": ("bcrypt", "passwords"), "passlib": ("Passlib", "passwords"),
     "redux": ("Redux", "shared data in the browser"), "react-redux": ("Redux", "shared data in the browser"),
     "@reduxjs/toolkit": ("Redux", "shared data in the browser"), "zustand": ("Zustand", "shared data in the browser"),
     "react": ("React", "the user interface"), "react-router-dom": ("React Router", "the addresses of the pages"),
-    "react-router": ("React Router", "the addresses of the pages"), "@supabase/ssr": ("Supabase", "the database"),
+    "react-router": ("React Router", "the addresses of the pages"),
     "tailwindcss": ("Tailwind CSS", "the look"), "axios": ("Axios", "requests to servers"),
     "@tanstack/react-query": ("TanStack Query", "data from servers"), "react-query": ("TanStack Query", "data from servers"),
     "nodemailer": ("Nodemailer", "sending e-mail"), "stripe": ("Stripe", "payments"), "@stripe/stripe-js": ("Stripe", "payments"),
@@ -71,7 +77,7 @@ class CodeLine:
 
 @dataclass
 class OpenQuestion:
-    kind: str  # request, page, change, choice, technology, design, pitch
+    kind: str  # request, page, change, choice, technology, design, idea, pitch
     level: int
     prompt: str
     topic: str  # what an explanation has to describe

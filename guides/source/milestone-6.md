@@ -10,7 +10,7 @@
 
 **How to use this guide.** Read sections 1 to 3 first. `docs/08-operations.md` is the short version with all commands. Section 11 has questions an interviewer may ask you.
 
-Files that start with `root/` are in the main folder of the project. Line numbers are those of the code on 30 December 2026.
+Files that start with `root/` are in the main folder of the project. Line numbers are those of the code on 31 December 2026.
 
 CONTENTS
 
@@ -176,7 +176,7 @@ Number 6 was found while writing this guide: the sentence “the website never s
 | Part | State |
 |---|---|
 | All containers together, first start in 29 seconds | Tested |
-| The 19 steps in the browser: small example, real shop project, and with HTTPS | All pass |
+| The steps in the browser: small example, real shop project, and with HTTPS | All pass |
 | A project of 45 MB through the door | Ready after 7 seconds |
 | Backup, restore, complete stop and start | Everything is still there |
 | New secrets after a theft | 42 seconds, no project lost |

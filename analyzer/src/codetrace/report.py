@@ -13,6 +13,7 @@ from .discover import is_test
 from .flows import build_flows
 from .guide import Guide
 from .ingest import extract_zip
+from .learn import Learn
 from .open_questions import OpenBuilder
 from .questions import Question, build_questions
 from .quiz import plain
@@ -46,6 +47,11 @@ def report_on(space: Workspace, started: float) -> dict:
     study = Study(builder)
     questions = {q.id: q for q in (*builder.build(), *study.questions())}
     quiz = [q for q in map(safe, build_questions(space)) if q]
+    guide = Guide(study, quiz, questions.values())
+    explained = guide.build()
+    learn = Learn(guide)
+    learned = learn.build()
+    questions |= {q.id: q for q in learn.questions()}
     return clean({
         "overview": {
             "summary": summary(project),
@@ -53,10 +59,11 @@ def report_on(space: Workspace, started: float) -> dict:
             "routes": routes(project),
             "models": models(project),
             "findings": [asdict(f) for f in study.findings()],
-            "guide": Guide(study, quiz, questions.values()).build(),
+            "guide": explained,
+            "learn": learned,
             "seconds": round(time.perf_counter() - started, 1),
         },
-        "files": files(space),
+        "files": files(space, learn.steps),
         "quiz": [q.to_dict() for q in quiz],
         "open": [q.to_dict() for q in questions.values()],
     })
@@ -121,8 +128,8 @@ def models(project) -> list[dict]:
     return sorted(found.values(), key=lambda m: -len(m["functions"]))
 
 
-def files(space) -> list[dict]:
-    """Source text without secrets, and the functions with their connections."""
+def files(space, steps: dict[str, list[dict]]) -> list[dict]:
+    """Source text without secrets, the functions with their connections, and what the lines do in plain words."""
     project = space.project
     out, into, data = defaultdict(list), defaultdict(list), defaultdict(list)
     for edge in project.edges:
@@ -142,6 +149,7 @@ def files(space) -> list[dict]:
         "path": f["path"], "language": f["language"], "lines": f["lines"], "test": f["test"],
         "text": "\n".join(space.safe_lines(f["path"]))[:MAX_TEXT],
         "symbols": sorted(symbols[f["path"]], key=lambda s: s["line"]),
+        "steps": steps.get(f["path"], []),
     } for f in project.files]
 
 
