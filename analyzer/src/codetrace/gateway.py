@@ -47,6 +47,7 @@ class Service:
     key_name: str = ""  # the environment variable with the key. Empty: runs on this computer
     options: dict = field(default_factory=dict)
     own_key: str = field(default="", repr=False)  # on a server, where each user has another key
+    shared: bool = False  # the key belongs to the person who runs the server
 
     @property
     def local(self) -> bool:
@@ -161,11 +162,12 @@ class Gateway:
                 except (ValueError, KeyError, IndexError, TypeError, RecursionError):
                     problem, wait = "the reply had the wrong form", 0
             elif status == 401:
-                raise GatewayError("it did not accept your key" if service.own_key else f"it did not accept the key in {service.key_name}")
+                whose = "the key of this server" if service.shared else "your key" if service.own_key else f"the key in {service.key_name}"
+                raise GatewayError(f"it did not accept {whose}")
             elif status == 403:
                 raise GatewayError("it blocked the request (403). The key may still be right")
             elif status == 429:
-                problem = "its limit is reached"
+                problem = "the limit that everybody here shares is reached" if service.shared else "its limit is reached"
             elif status == 404:
                 raise GatewayError(f"it does not have the model {service.model}")
             elif status == 400:  # Groq also says this when its model breaks the requested form

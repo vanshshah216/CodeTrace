@@ -11,7 +11,7 @@ from pydantic import StringConstraints
 from sqlalchemy import delete, select, text
 from sqlalchemy.exc import IntegrityError
 
-from .. import limits, security
+from .. import included, limits, security
 from ..config import settings
 from ..db import AiKey, Login, User
 from ..errors import Problem
@@ -137,7 +137,8 @@ def change_password(change: NewPassword, me: Me, request: Request, response: Res
 @router.get("/auth/me")
 def who(me: Me, db: Db) -> dict:
     service = db.scalar(select(AiKey.service).where(AiKey.user_id == me.id))
-    return {"name": me.name, "ai": service, "ollama": bool(settings().ollama)}
+    return {"name": me.name, "ai": service or included.offered(), "own_ai": bool(service), "share": settings().included_each,
+            "ollama": bool(settings().ollama)}
 
 
 @router.delete("/auth/me", status_code=204)

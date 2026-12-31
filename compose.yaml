@@ -62,6 +62,8 @@ services:
       PROXIES: "1"
       SIGNUP: ${SIGNUP:-on}
       OLLAMA_URL: ${OLLAMA_URL:-}
+      INCLUDED_SERVICE_FILE: /secrets/included_service  # only its name. The key is in the folder of `online`
+      INCLUDED_A_DAY: ${INCLUDED_A_DAY:-}
     volumes: [{type: volume, source: secrets, target: /secrets, read_only: true, volume: {subpath: api}}]
     networks: [to-api, api-db]
     depends_on: {migrate: {condition: service_completed_successfully}}
@@ -81,6 +83,7 @@ services:
       SEAL_PRIVATE_KEY_FILE: /secrets/seal_private
       SEAL_PUBLIC_KEY_FILE: /secrets/seal_public
       OLLAMA_URL: ${OLLAMA_URL:-}
+      INCLUDED_KEY_FILE: /secrets/included_key
     volumes: [{type: volume, source: secrets, target: /secrets, read_only: true, volume: {subpath: online}}]
     networks: [internet, online-db]
     depends_on: {migrate: {condition: service_completed_successfully}}
@@ -128,7 +131,7 @@ services:
       interval: 5s
       start_period: 30s
 
-  # Once: makes the passwords and keys that don't exist yet
+  # Once: makes the passwords and keys that don't exist yet.  docker compose run --rm keys ai-key /secrets  asks for the AI key for everybody
   keys:
     <<: *server
     command: [secrets, /secrets]

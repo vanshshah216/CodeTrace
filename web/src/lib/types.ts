@@ -212,4 +212,5 @@ export type Plan = {
 
 export type Decision = { topic: string; reason: string; option: string; drawback: string; updated?: string };
 export type Claim = { line: string; notes: { name: string; kind: "found" | "missing" | "unknown" | "number"; text: string }[] };
-export type Me = { name: string; ai: string | null; ollama: boolean };
+/** `ai` is the person's own service, or the one that this server offers to everybody, with a `share` of requests a day. */
+export type Me = { name: string; ai: string | null; own_ai: boolean; share: number; ollama: boolean };

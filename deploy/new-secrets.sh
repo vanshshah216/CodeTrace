@@ -14,4 +14,5 @@ delete from ai_keys;
 delete from logins;
 SQL
 docker compose up -d --wait
-echo "Done. Tell the people to delete their old AI key at the service and to enter a new one."
+echo "Done. The AI key for everybody is gone too: docker compose run --rm keys ai-key /secrets"
+echo "Tell the people to delete their old AI key at the service and to enter a new one."

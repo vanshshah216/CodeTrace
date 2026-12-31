@@ -16,6 +16,10 @@ from pathlib import Path
 HERE = Path(__file__).parent.parent
 ACCOUNTS, RIGHTS, PROJECTS, PRACTICE = (f"tests/test_{name}.py" for name in ("accounts", "rights", "projects", "practice"))
 WEAKNESSES = [
+    ("one person uses up the AI of everybody", "api/practice.py", "limits.DAY) > settings().included_each", "limits.DAY) > 10**9", "tests/test_included.py"),
+    ("no limit for the AI of everybody", "api/practice.py", "limits.DAY) > settings().included_a_day", "limits.DAY) > 10**9", "tests/test_included.py"),
+    ("AI of everybody without permission", "api/practice.py", "    if not project.ai_allowed:\n        return \"\"\n", "", "tests/test_included.py"),
+    ("key of everybody in the folder of the API", "included.py", "(NAME, name))", "(NAME, f\"{name}\\n{key}\"))", "tests/test_included.py"),
     ("projects of others", "api/common.py", "Project.id == project_id, Project.user_id == me.id", "Project.id == project_id", RIGHTS),
     ("practices of others", "api/common.py", "Practice.id == practice_id, Project.user_id == me.id", "Practice.id == practice_id", RIGHTS),
     ("answers of others", "api/common.py", "Answer.id == answer_id, Project.user_id == me.id", "Answer.id == answer_id", RIGHTS),
@@ -44,7 +48,6 @@ WEAKNESSES = [
     ("AI key saved openly", "security.py", "return box.encrypt(json.dumps([user_id, key]).encode())", "return json.dumps([user_id, key]).encode()", ACCOUNTS),
     ("solution before the answer", "api/practice.py", 'if answer.state == "done":\n            found |=', "if True:\n            found |=", PRACTICE),
     ("facts during the interview", "api/practice.py", 'if answer.state in ("self", "done", "failed"):', "if True:", PRACTICE),
-    ("AI without permission", "api/practice.py", "if not project.ai_allowed or", "if", PRACTICE),
     ("AI after the permission ended", "worker.py", "if not allowed or not service:", "if not service:", PRACTICE),
     ("user text in the log", "logs.py", 'return f"{type(error).__name__} in', 'return f"{error} {type(error).__name__} in', PRACTICE),
     ("a lost job still saves", "jobs.py", "Job.id == job.id, Job.worker == job.worker, Job.tries == job.tries, Job.state == \"running\")\n    return db", "Job.id == job.id)\n    return db", PROJECTS),

@@ -51,7 +51,8 @@ done
 expect "caddy may only open the ports 80 and 443" 0000000000000400 "$(inside caddy sh -c "sed -n 's/^CapEff:[^0-9a-f]*//p' /proc/self/status")"
 
 expect "the offline worker only has its own login" "database_url" "$(inside offline ls /secrets)"
-expect "the API has no key that opens AI keys" "database_url seal_public" "$(inside api ls /secrets | tr '\n' ' ' | sed 's/ $//')"
+expect "the API has no key that opens AI keys" "database_url seal_public" "$(inside api ls /secrets | grep -v '^included_service$' | tr '\n' ' ' | sed 's/ $//')"
+expect "the API only knows the name of the AI for everybody" "end" "$(inside api sh -c 'cat /secrets/included_service 2> /dev/null; printf "\nend\n"' | grep -vxE 'groq|gemini|openrouter|' | tr -d '\n')"
 
 if inside backup sh /backup.sh now; then echo "ok      a backup can be made"; else echo "WRONG   the backup fails"; bad=1; fi
 docker compose exec -T api python -m codetrace_server status || bad=1

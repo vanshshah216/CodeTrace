@@ -148,7 +148,7 @@ It runs only on GitHub, and nothing was uploaded there. So the file itself was o
 | 1,970 requests with hostile values, bodies and addresses | One weakness |
 | The logins of the three parts are used directly in the database | Each one reaches only its own work |
 | Five links that should lead to a foreign page after the login | Nobody leaves the website |
-| 41 protections are removed one at a time | The tests notice each one |
+| 44 protections are removed one at a time | The tests notice each one |
 | 34 checks from inside the running containers | All as intended |
 | Twelve wrong passwords, each with another made-up address | Refused from the eleventh on |
 | A worker is killed in the middle of an import | The import is finished by the next one |

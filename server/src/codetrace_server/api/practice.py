@@ -17,8 +17,8 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, defer
 
-from .. import grading, jobs, limits, progress
-from ..config import LIMITS
+from .. import grading, included, jobs, limits, progress
+from ..config import LIMITS, settings
 from ..db import AiKey, Answer, Dispute, Practice, Project, Question
 from ..errors import Problem
 from .common import Body, Db, Me, MyAnswer, MyPractice, MyQuestion, Ready
@@ -181,18 +181,37 @@ def give(given: Given, answer: MyAnswer, me: Me, db: Db) -> dict:
 
 
 def ask_ai(db: Session, me: Me, answer: Answer) -> None:
-    """Without an AI, or without permission for this project, the users mark their answers themselves."""
+    """Without an AI, without permission for this project, or after the limit of the day, the users mark their answers themselves."""
     project = db.scalar(select(Project).options(defer(Project.overview)).join(Practice).where(Practice.id == answer.practice_id))
-    if not project.ai_allowed or not db.scalar(select(AiKey.service).where(AiKey.user_id == me.id)):
-        answer.state = "self"
-        return
-    answer.state = "grading"
-    jobs.add(db, "grade", me.id, project.id, answer.id)
-    count_ai(db, me)
+    whose = ai_of(db, me, project)
+    problem = used_up(db, me, whose) if whose else ""
+    if whose and not problem:
+        jobs.add(db, "grade", me.id, project.id, answer.id)
+        answer.state = "grading"
+    elif answer.marks:  # after a follow-up question. The marks of the first answer stay
+        answer.state, answer.error = "done", f"Your last reply was not compared. {problem or 'The AI is off for this project.'}"
+    else:
+        answer.state, answer.error = "self", problem
 
 
-def count_ai(db: Session, me: Me) -> None:
-    limits.limit(db, f"ai:{me.id}", LIMITS.ai_a_day, limits.DAY, "That was a lot of AI for one day. You can go on by marking your answers yourself.")
+def ai_of(db: Session, me: Me, project: Project) -> str:
+    """Whose key is used: "own", "included", or "" if nothing may be sent."""
+    if not project.ai_allowed:
+        return ""
+    if db.scalar(select(AiKey.service).where(AiKey.user_id == me.id)):
+        return "own"
+    return "included" if included.offered() else ""
+
+
+def used_up(db: Session, me: Me, whose: str) -> str:
+    """Counts one request, and says why there can't be one. This has to come before the job, because counting saves everything so far."""
+    if whose == "own":
+        return "That was a lot of AI for one day. It goes on tomorrow." if limits.count(db, f"ai:{me.id}", limits.DAY) > LIMITS.ai_a_day else ""
+    if limits.count(db, f"included:{me.id}", limits.DAY) > settings().included_each:
+        return "You used your share of the AI for today. It goes on tomorrow, or at once with a free key of your own in the settings."
+    if limits.count(db, "included", limits.DAY) > settings().included_a_day:
+        return "Everybody together used up the AI of this server for today. It goes on tomorrow, or at once with a free key of your own in the settings."
+    return ""
 
 
 @router.post("/answers/{answer_id}/follow-up")
@@ -284,15 +303,16 @@ def explain(question: MyQuestion, me: Me, db: Db) -> dict:
     done = question.explanation
     if done and "error" not in done:
         return done
-    allowed = db.scalar(select(Project.ai_allowed).where(Project.id == question.project_id))
-    if not allowed or not db.scalar(select(AiKey.service).where(AiKey.user_id == me.id)):
-        raise Problem(409, "An explanation needs an AI. Add a key in the settings and allow it for this project.")
+    whose = ai_of(db, me, db.scalar(select(Project).options(defer(Project.overview)).where(Project.id == question.project_id)))
+    if not whose:
+        raise Problem(409, "An explanation needs an AI. Allow it for this project first.")
     if question.form != "open" or question.kind not in EXPLAINABLE or not question.body["code"]:
         raise Problem(422, "There is no code to explain here.")
+    if reason := used_up(db, me, whose):
+        raise Problem(429, reason)
     question.explanation = {"waiting": True}
     jobs.add(db, "explain", me.id, question.project_id, question.id)
     db.commit()
-    count_ai(db, me)
     return question.explanation
 
 

@@ -1,4 +1,5 @@
-"""python -m codetrace_server api | worker online | worker offline | migrate | keys | secrets FOLDER | status"""
+"""python -m codetrace_server api | worker online | worker offline | migrate | keys | secrets FOLDER | status
+| ai-key FOLDER [SERVICE | off] | ai-test"""
 
 from __future__ import annotations
 
@@ -37,6 +38,14 @@ def main() -> None:
         from .setup import make_secrets
 
         make_secrets(Path(command[1]))
+    elif command[:1] == ["ai-key"] and len(command) in (2, 3):
+        from .included import ask
+
+        print(ask(Path(command[1]), command[2] if len(command) == 3 else "groq"))
+    elif command == ["ai-test"]:
+        from .included import test
+
+        sys.exit(test())
     elif command == ["status"]:
         from .status import show
 

@@ -85,6 +85,17 @@ Checked again on 31 December 2026, when the lessons, the page "System design" an
 
 Two runs of the attack script over 26 real projects tried 6,700 damaged files, 89 damaged projects, 2,700 damaged ZIP files and 36 pieces of code that are made to run forever. Nothing got through. All 41 protections of the server were removed one at a time again, and the tests noticed each one. No known flaws were found in the Python and JavaScript libraries.
 
+Checked again on 31 December 2026, when one AI key for everybody was added:
+
+| What could go wrong | What prevents it |
+|---|---|
+| Somebody reads the key | Only the online worker can. The API just knows the name of the service. The key is typed without being shown, and it is in no file of the project, no log, no copy of the database and no reply |
+| One person uses up the requests of all | Each person gets a third of the day's requests, and there is a limit for all together |
+| Something is sent although nobody agreed | Without the permission for the project, nothing is sent. This is the same check as for an own key |
+| Two requests at once break the limit for a minute | They wait for each other |
+
+While this was built, an old mistake was found: after the daily limit of the AI, people saw a message, but the request was sent all the same. Now the limit is checked before. Four more protections are removed one at a time by `checks/weaken.py`, and the tests notice each one.
+
 ## The server, the website and the containers
 
 Checked on 29 December 2026, after Milestones 4 to 6. Now strangers can reach CodeTrace, so the question is: what can someone do from the outside, and what if one part is taken over anyway? The [design](07-platform-design.md#threats-and-answers) lists each threat with its answer.
@@ -96,7 +107,7 @@ Checked on 29 December 2026, after Milestones 4 to 6. Now strangers can reach Co
 | Every address is called without a login, and with the login of another person | Closed. A test does this for each address, also for new ones |
 | 1,970 requests with hostile values, bodies and addresses are sent to all 35 addresses | One weakness (number 5 below), fixed |
 | The three logins to the database are used directly, as if a part had been taken over | Each one only reaches its own work |
-| 41 protections are removed one at a time, to see whether the tests notice | All 41 are noticed |
+| 44 protections are removed one at a time, to see whether the tests notice | All 44 are noticed |
 | Two end-to-end tests with the finished website, which also try five links to foreign pages after the login | Nobody leaves the website. No script of others can run |
 | All containers run together, locked. `sh deploy/check.sh` tries 34 things from the inside that must or must not work | All as intended |
 | The door gets faked addresses, a login cookie on the way to the website, odd spellings of `/api`, and requests that are too large | The faked address is replaced, the cookie stays outside, and what is too large is refused |

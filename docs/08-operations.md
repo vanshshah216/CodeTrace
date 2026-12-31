@@ -35,9 +35,36 @@ If an AI is allowed for a project, the question, its facts and the answer go to 
 
 **Docker Desktop's "Reset to factory defaults" and "Clean / Purge data" delete all of this.** Copy the backups to another place first, see [Backups](#backups).
 
-## Use the AI on your own computer
+## Let everybody use an AI
 
-Without an AI, everything works except the automatic comparison of written answers. People can then compare them themselves. Each person can enter their own free key in the settings. To offer Ollama to everyone on this server, set this in `.env` and start again:
+Without an AI, everything works except the automatic comparison of written answers. People can then compare them themselves. There are three ways to have an AI:
+
+**One key for everybody.** Good for a few testers, because they don't have to set up anything. Run this and paste a key from https://console.groq.com/keys. It isn't shown, and it isn't written into any file of the project:
+
+```powershell
+docker compose run --rm keys ai-key /secrets
+```
+
+Then see whether it works:
+
+```powershell
+docker compose exec online python -m codetrace_server ai-test
+```
+
+| What you want | What to do |
+|---|---|
+| Another service | Add `gemini` or `openrouter` at the end of the first command |
+| Another key | Run the first command again. The new key counts at once |
+| Turn it off | Add `off` at the end of the first command. It also deletes the key here |
+| Allow more requests | Set `INCLUDED_A_DAY` in `.env` and start again. All together get 90 a day, and one person gets a third of it |
+
+Groq's free plan allows 100 requests a day and 10 a minute for the whole account (31 December 2026). An answer needs one, and each follow-up question one more. So it is enough for about four testers a day.
+
+Each person still has to allow the AI for each project, because parts of their code and their answers go to the service. You are responsible for what is sent with your key, so tell the testers which service it is.
+
+**An own key for each person.** They enter it in the settings. It comes before the key for everybody and has its own limit.
+
+**An AI on your own computer.** It sends nothing outside, but a small one marks badly (see the [measurements](06-milestone-3-design.md)). To offer Ollama to everyone on this server, set this in `.env` and start again:
 
 ```
 OLLAMA_URL=http://host.docker.internal:11434
@@ -85,7 +112,7 @@ One copy each day, kept for 14 days. Uploaded ZIP files are not in it, because t
 | List them | `docker compose exec backup sh /backup.sh list` |
 | Copy them out | `docker compose cp backup:/var/lib/postgresql/data ./backups` |
 
-A copy contains accounts and answers, so keep it as safe as the server. The saved AI keys in it can only be opened with the private key in the volume `secrets`. If you lose that volume, people must enter their AI keys again, but nothing else is lost.
+A copy contains accounts and answers, so keep it as safe as the server. The saved AI keys in it can only be opened with the private key in the volume `secrets`. The key for everybody is only in that volume, so it is in no copy. If you lose that volume, people must enter their AI keys again, but nothing else is lost.
 
 To go back to a copy:
 

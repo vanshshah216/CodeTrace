@@ -57,6 +57,7 @@ Everything the website shows comes from here:
 | `server/grading.py` | {{lines server/grading.py}} | From an answer to marks |
 | `server/progress.py` | {{lines server/progress.py}} | Coverage and plan |
 | `server/security.py` | {{lines server/security.py}} | Passwords, tokens, sealed AI keys |
+| `server/included.py` | {{lines server/included.py}} | One AI key for everybody on this server |
 | `server/limits.py` | {{lines server/limits.py}} | How often somebody may do something |
 | `server/setup.py` | {{lines server/setup.py}} | Tables, secrets, and the rights of each part |
 | `server/config.py`, `logs.py`, `status.py`, `errors.py` | | Settings, log lines, “is everything all right?”, errors for users |
@@ -141,6 +142,10 @@ For a name that doesn't exist, it still checks a password (`_nobody`). Without t
 
 **Why no JWT?** A JWT is valid until it expires, and nobody can take it back. Here a login is a row in the database. Logging out, or changing the password, ends it at once.
 
+**One AI key for everybody.** So that testers don't need a key of their own, the person who runs CodeTrace can save one for all ([[server/included.py:ask]]). The key goes from the terminal into the folder of the online worker. The API only gets the *name* of the service, because that is all it needs to know. `ai_of` ([[server/api/practice.py:ai_of]]) decides whose key is used: the own one, the one for everybody, or none if the project isn't allowed.
+
+The limit is checked before the job is saved ([[server/api/practice.py:used_up]]). It was the other way round once, and then the request was sent although the page said “not today”.
+
 The limits against guessing are in `slow_down` ([[server/api/accounts.py:slow_down]]): 50 tries for each address, 10 for each name from one address, and 100 for each name from everywhere, in 15 minutes.
 
 ## 8. Practice and marks {: .new }
@@ -156,7 +161,7 @@ An answer goes through these states:
 | `asked` | Not answered yet. The solution isn't sent to the browser |
 | `grading` | A job is waiting for the AI |
 | `follow-up` | A follow-up question is open |
-| `self` | No AI, or not allowed for this project: you see the facts and mark each one yourself |
+| `self` | No AI, not allowed for this project, or the limit of the day is reached: you see the facts and mark each one yourself |
 | `done`, `failed` | Finished, or the AI didn't answer. Then you can go on without it |
 
 `show` ([[server/api/practice.py:show]]) builds what the browser gets, and adds the solution only after the answer. If it were always sent, anybody could read it in the browser's tools.
@@ -221,8 +226,8 @@ The page “Whole project” explains a project in sentences. No AI writes them.
 
 | Check | Result |
 |---|---|
-| 148 automatic tests, with a real PostgreSQL and the real, limited logins | All pass |
-| 41 protections removed one at a time, to see whether the tests notice (`checks/weaken.py`) | All 41 noticed |
+| 172 automatic tests, with a real PostgreSQL and the real, limited logins | All pass |
+| 44 protections removed one at a time, to see whether the tests notice (`checks/weaken.py`) | All 44 noticed |
 | 1,970 requests with hostile values to all 35 addresses | One weakness found and fixed |
 | 20 people at the same time (`checks/load.py`), on one laptop | 139 requests per second, no error, 95 of 100 replies in under 0.36 s |
 | 4 imports at the same moment | Finished after 5, 8, 12 and 15 seconds, one after the other |

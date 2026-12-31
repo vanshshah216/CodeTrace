@@ -91,7 +91,7 @@ const STEPS = [
 const PROMISES = [
   ["Your code is never run", "It is only read, in a closed-off part of the server without internet."],
   ["Passwords and keys are removed", "This happens before anything is stored. The uploaded ZIP is deleted after reading."],
-  ["AI only if you allow it", "Everything except automatic marking works without it. You decide for each project, with your own free key."],
+  ["AI only if you allow it", "Everything except automatic marking works without it. You decide for each project."],
   ["One click deletes everything", "Projects, answers and account are gone at once."],
 ] as const;
 

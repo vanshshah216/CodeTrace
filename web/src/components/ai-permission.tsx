@@ -45,7 +45,9 @@ export function AiPermission() {
             ? "Without an AI you compare your written answers with the facts yourself. With your own free key, an AI does it and asks follow-up questions."
             : project.ai_allowed
               ? `${service} compares your written answers with the proven facts. It gets no complete files.`
-              : `${service} is set up, but may not see anything of this project yet.`}
+              : me.own_ai
+                ? `${service} is set up, but may not see anything of this project yet.`
+                : `${service} is ready, and you need no key. It compares your written answers with the proven facts and asks follow-up questions. It sees nothing of this project until you allow it.`}
         </p>
       </div>
       {!me.ai ? (

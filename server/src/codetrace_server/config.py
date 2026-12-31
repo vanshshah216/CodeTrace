@@ -22,6 +22,12 @@ class Settings:
     proxies: int  # how many proxies stand in front of the API and add the caller's address
     signup: bool  # new accounts are possible
     ollama: str  # address of a local AI, if the operator offers one
+    included_a_day: int  # requests to the AI that the operator offers to everybody, all together
+
+    @property
+    def included_each(self) -> int:
+        """One person can't use up everything."""
+        return max(1, self.included_a_day // 3)
 
     @property
     def secure(self) -> bool:
@@ -38,6 +44,7 @@ def settings() -> Settings:
         proxies=int(read("PROXIES", "0")),
         signup=read("SIGNUP", "on") == "on",
         ollama=read("OLLAMA_URL").rstrip("/"),
+        included_a_day=int(read("INCLUDED_A_DAY") or 90),  # Groq's free plan allows 100. Some are needed when it is busy
     )
 
 

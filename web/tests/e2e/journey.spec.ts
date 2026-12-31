@@ -237,17 +237,21 @@ test("without an AI, compare the answer yourself", async () => {
   await expect(page.getByText(/An AI compared them/)).toHaveCount(0);
 });
 
-test("set up an AI, and allow it for this project", async () => {
+test("the AI is there without a key, and I allow it for this project", async () => {
   await page.goto("/settings");
+  await expect(page.getByText(/is ready, and you need no key/)).toBeVisible();
   await look(page, "17-settings");
-  await page.getByLabel("Service").selectOption("ollama");
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("button", { name: "Remove key" })).toBeVisible();
-  await page.goto(`/projects/${project}`);
+  await page.getByText("Use a key of my own instead").click();
+  await expect(page.getByLabel("API key")).toBeVisible();
+  await page.goto(`/projects/${project}/practice`);
+  await expect(page.getByRole("heading", { name: /AI for this project: off/ })).toBeVisible();
+  await look(page, "17b-practice-without-permission");
   await page.getByRole("button", { name: "Allow AI" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await look(page, "18-permission");
   await page.getByRole("button", { name: "Allow for this project" }).click();
+  await expect(page.getByRole("button", { name: "Allow AI" })).toHaveCount(0);
+  await page.goto(`/projects/${project}`);
   await expect(page.getByRole("heading", { name: /AI for this project: on/ })).toBeVisible();
 });
 

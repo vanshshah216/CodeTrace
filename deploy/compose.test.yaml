@@ -1,5 +1,10 @@
 # For the end-to-end test: a stand-in AI, and nothing that waits a day
 services:
+  # The stand-in is offered to everybody. The key that may be saved on this computer stays unused
+  api:
+    environment: {INCLUDED_SERVICE_FILE: "", INCLUDED_SERVICE: ollama}
+  online:
+    environment: {INCLUDED_KEY_FILE: "", INCLUDED_KEY: ollama}
   ai:
     image: codetrace-web
     command: ["node", "/fake-ai.ts", "11999"]

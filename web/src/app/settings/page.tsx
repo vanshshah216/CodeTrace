@@ -27,7 +27,7 @@ function Ai() {
       setBusy(false);
     }
   }
-  if (me.ai) {
+  if (me.ai && me.own_ai) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p>
@@ -41,7 +41,7 @@ function Ai() {
       </div>
     );
   }
-  return (
+  const form = (
     <form
       className="grid max-w-xl gap-5"
       onSubmit={(event: FormEvent<HTMLFormElement>) => {
@@ -97,6 +97,20 @@ function Ai() {
         Save
       </Button>
     </form>
+  );
+  if (!me.ai) return form;
+  return (
+    <div className="grid gap-5">
+      <p>
+        <span className="font-medium">{SERVICES[me.ai]?.name ?? me.ai}</span> is ready, and you need no key. Allow it for a project, and it
+        marks your written answers there. You share it with everybody here, so you have {me.share} requests a day. One answer needs one, and
+        each follow-up question one more.
+      </p>
+      <details>
+        <summary className="min-h-10 cursor-pointer text-link underline underline-offset-3">Use a key of my own instead</summary>
+        <div className="mt-4">{form}</div>
+      </details>
+    </div>
   );
 }
 

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { AiPermission } from "@/components/ai-permission";
 import { usePractise } from "@/components/practise";
 import { useProject } from "@/components/project";
 import { useMe } from "@/components/session";
@@ -27,6 +28,11 @@ export default function PracticePage() {
         {count(quiz + (project.questions.open ?? 0), "question")} about this project are ready. The quiz was worked out from your code, and
         each solution shows the lines that prove it.
       </PageTitle>
+      {me.ai && !project.ai_allowed && (
+        <Card className="mb-6">
+          <AiPermission />
+        </Card>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         {FIRST.map((mode) => {
           const { name, about, count: number } = MODES[mode];

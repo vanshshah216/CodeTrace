@@ -11,6 +11,7 @@ src/codetrace_server/
   grading.py     from an answer to marks
   progress.py    coverage and plan, without database or clock
   security.py    passwords, tokens, sealed AI keys
+  included.py    one AI key for everybody on this server
   setup.py       tables, passwords, and the rights of each part
   status.py      is everything all right?
 migrations/      the tables, step by step

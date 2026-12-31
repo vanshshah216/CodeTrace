@@ -11,6 +11,7 @@ import tempfile
 import threading
 import time
 from collections.abc import Callable
+from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
 
 from codetrace.gateway import SERVICES, Gateway, GatewayError, Service
@@ -20,8 +21,8 @@ from codetrace.report import report_of_zip
 from sqlalchemy import insert, select, update
 from sqlalchemy.orm import Session
 
-from . import grading, jobs
-from .config import LIMITS, settings
+from . import grading, included, jobs
+from .config import LIMITS
 from .db import AiKey, Answer, File, Job, Project, Question, Upload, sessions
 from .limits import tidy
 from .logs import place
@@ -31,6 +32,7 @@ log = logging.getLogger("codetrace.worker")
 SECONDS, MEGABYTES = 300, 1_500  # for one analysis
 MAX_QUESTIONS = 3_000
 FAULT = "Something went wrong on our side. Please try again."
+SHARED = threading.Lock()  # one request at a time with the key for everybody, because its limit for a minute is small
 
 
 class Fatal(Exception):
@@ -109,7 +111,8 @@ def grade(job: Job) -> Save:
         question = db.get(Question, answer.question_id)
         gateway = open_gateway(db, job)
     try:
-        result = grading.with_ai(gateway, question.body, answer)
+        with turn(gateway):
+            result = grading.with_ai(gateway, question.body, answer)
     except GatewayError as error:
         raise Fatal(str(error)) from error
 
@@ -124,7 +127,8 @@ def explain(job: Job) -> Save:
         question = db.get(Question, job.about)
         gateway = open_gateway(db, job)
     try:
-        found = grading.explanation(gateway, question.body)
+        with turn(gateway):
+            found = grading.explanation(gateway, question.body)
     except GatewayError as error:
         raise Fatal(str(error)) from error
 
@@ -135,13 +139,17 @@ def explain(job: Job) -> Save:
 
 
 def open_gateway(db: Session, job: Job) -> Gateway:
-    """The user's own key, and only if they allowed it for this project."""
+    """The user's own key, or the one for everybody. And only if they allowed it for this project."""
     allowed = db.scalar(select(Project.ai_allowed).where(Project.id == job.project_id))
     saved = db.get(AiKey, job.user_id)
-    service = service_of(saved, str(job.user_id)) if saved else None
+    service = service_of(saved, str(job.user_id)) if saved else included.service()
     if not allowed or not service:
         raise Fatal("No AI is set up for this project.")
     return Gateway(lambda *_: True, [service], None, tell=lambda _: None)
+
+
+def turn(gateway: Gateway) -> AbstractContextManager:
+    return SHARED if gateway.services[0].shared else nullcontext()
 
 
 def service_of(saved: AiKey, user_id: str) -> Service | None:
@@ -149,8 +157,7 @@ def service_of(saved: AiKey, user_id: str) -> Service | None:
     if not service:
         return None
     if service.local:
-        address = settings().ollama
-        return dataclasses.replace(service, url=f"{address}/v1/chat/completions") if address else None
+        return included.local(service)
     key = unseal(user_id, saved.sealed) if saved.sealed else None
     return dataclasses.replace(service, own_key=key) if key else None
 

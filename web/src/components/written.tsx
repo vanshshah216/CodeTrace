@@ -188,6 +188,7 @@ export function Written({
         </Notice>
       )}
       {error && <Notice tone="bad">{error}</Notice>}
+      {!quiet && (state === "self" || state === "done") && answer.error && <Notice tone="warn">{answer.error}</Notice>}
       {!quiet && state === "self" && <MarkYourself answer={answer} project={project} refresh={refresh} />}
       {!quiet && state === "done" && <Feedback answer={answer} project={project} ai={ai} refresh={refresh} />}
     </div>

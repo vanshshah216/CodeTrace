@@ -11,7 +11,7 @@ from codetrace_server.db import AiKey, Login, User
 def test_signup_login_logout(app, visitor, roles):
     code = visitor.signup()["recovery_code"]
     assert len(code) == 23
-    assert visitor("GET", "/auth/me", 200) == {"name": "nobody", "ai": None, "ollama": True}
+    assert visitor("GET", "/auth/me", 200) == {"name": "nobody", "ai": None, "own_ai": False, "share": 30, "ollama": True}
     visitor("POST", "/auth/logout", 204)
     visitor("GET", "/auth/me", 401)
     visitor("POST", "/auth/login", 200, json={"name": "NOBODY", "password": GOOD})

@@ -84,7 +84,7 @@ Everything is JSON below `/api`. Errors have the form `{"error": "text for the u
 |---|---|
 | `POST /auth/signup`, `/auth/login`, `/auth/logout`, `/auth/recover`, `/auth/password` | Accounts. Signup and recovery return a new recovery code, once |
 | `GET /auth/me`, `DELETE /auth/me` | Who am I. Delete everything |
-| `PUT /ai`, `DELETE /ai` | Save or remove an AI key. It can never be read back |
+| `PUT /ai`, `DELETE /ai` | Save or remove an AI key of one's own. It can never be read back. Without one, the key for everybody is used, if the operator saved one |
 | `GET /projects`, `POST /projects/github`, `POST /projects/upload` | List and import |
 | `GET, PATCH, DELETE /projects/{id}` | Overview, name and AI permission, delete |
 | `GET /projects/{id}/files`, `GET /projects/{id}/file?path=` | Files, functions and source text |
