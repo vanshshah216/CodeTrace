@@ -183,8 +183,13 @@ class Resolver:
             return Target("symbol", f"{file}::{name}")
         if name in facts.imports:
             return self.resolve_import(file, facts.imports[name], depth + 1)
-        if (facts.module_id, name) in facts.types:
-            return self.instance_of(file, facts.types[(facts.module_id, name)])
+        key = (facts.module_id, name)
+        if key in facts.types and key not in self._open:
+            self._open.add(key)  # `x: x = 1` names itself as its type
+            try:
+                return self.instance_of(file, facts.types[key])
+            finally:
+                self._open.discard(key)
         if facts.language == "java":
             return self.find_java_type(file, name)
         for module in facts.star_imports:

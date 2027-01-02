@@ -133,6 +133,7 @@ class Answer(Base):
     score: Mapped[float | None]  # 0 to 1
     right: Mapped[bool | None]
     marked_by: Mapped[str] = mapped_column(default="")  # code, self, or the AI service
+    better: Mapped[dict | None]  # how it could be said in an interview
     error: Mapped[str] = mapped_column(default="")
     answered: Mapped[datetime | None]
     __table_args__ = (
@@ -159,6 +160,40 @@ class Decision(Base):
     updated: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
 
+class Mark(Base):
+    """What the user did with one lesson, card, question, chapter test or interview question of the course. The course itself isn't stored."""
+
+    __tablename__ = "marks"
+    project_id: Mapped[uuid.UUID] = belongs("projects", primary_key=True)
+    key: Mapped[str] = mapped_column(primary_key=True)  # such as `card:http:1f0c...`. Only keys that the course of this project has
+    kind: Mapped[str]
+    right: Mapped[bool | None]  # a lesson is done, a card is known, an answer was right, a test was passed
+    box: Mapped[int] = mapped_column(default=0)  # how many times in a row
+    seen: Mapped[int] = mapped_column(default=1)
+    given: Mapped[dict | None]  # what was chosen
+    at: Mapped[datetime] = now()
+    due: Mapped[datetime | None]
+    __table_args__ = (CheckConstraint("kind in ('lesson', 'card', 'check', 'test', 'prep')", name="mark_kind"),)
+
+
+class Talk(Base):
+    """One question to the tutor, inside one lesson, and the reply."""
+
+    __tablename__ = "talks"
+    id: Mapped[uuid.UUID] = key()
+    project_id: Mapped[uuid.UUID] = belongs("projects")
+    lesson: Mapped[str]
+    question: Mapped[str]
+    form: Mapped[str] = mapped_column(default="")  # which button, or empty for a question of their own
+    state: Mapped[str] = mapped_column(default="waiting")  # waiting, done, failed
+    material: Mapped[dict | None]  # what the AI gets to see: {"text", "names", "earlier"}. Gone as soon as there is a reply
+    reply: Mapped[list] = mapped_column(default=list)  # paragraphs as {"text", "basis"}
+    served_by: Mapped[str] = mapped_column(default="")  # lesson, or the AI service
+    error: Mapped[str] = mapped_column(default="")
+    created: Mapped[datetime] = now()
+    __table_args__ = (Index("talks_of", "project_id", "lesson", "created"), CheckConstraint("state in ('waiting', 'done', 'failed')", name="talk_state"))
+
+
 class Plan(Base):
     __tablename__ = "plans"
     project_id: Mapped[uuid.UUID] = belongs("projects", primary_key=True)
@@ -170,10 +205,10 @@ class Job(Base):
     __tablename__ = "jobs"
     id: Mapped[int] = mapped_column(primary_key=True)
     queue: Mapped[str]  # online, offline
-    kind: Mapped[str]  # download, analyze, grade, explain
+    kind: Mapped[str]  # download, analyze, grade, explain, tutor, better
     user_id: Mapped[uuid.UUID] = belongs("users", index=True)
     project_id: Mapped[uuid.UUID] = belongs("projects", index=True)
-    about: Mapped[uuid.UUID | None]  # the answer or question
+    about: Mapped[uuid.UUID | None]  # the answer, question or talk
     state: Mapped[str] = mapped_column(default="waiting")  # waiting, running, done, failed
     tries: Mapped[int] = mapped_column(default=0)
     ready: Mapped[datetime] = now()  # not before

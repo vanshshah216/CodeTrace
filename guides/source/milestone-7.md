@@ -10,7 +10,9 @@ No AI writes any of this. The lessons were written by hand once. The sentences a
 
 **How to use this guide.** Open the website next to it and look at the three pages in section 2. Then read sections 4 to 6 with the code beside you. Section 10 has questions an interviewer may ask you. Section 11 lists every function.
 
-Code places look like this: [[walk.py:Walk]]. Files without a folder are in `analyzer/src/codetrace/`, files that start with `server/` in `server/src/codetrace_server/`, and files that start with `web/` in `web/src/`. Line numbers are those of the code on 31 December 2026.
+Code places look like this: [[walk.py:Walk]]. Files without a folder are in `analyzer/src/codetrace/`, files that start with `server/` in `server/src/codetrace_server/`, and files that start with `web/` in `web/src/`. Line numbers are those of the code on 2 January 2027.
+
+**Since then:** Milestone 8 turned the lessons into a course with a tutor, flashcards and tests. What this guide explains is still the basis: the sentences about your code and the ideas that were found. The pictures of the lessons show the first version.
 
 CONTENTS
 
@@ -75,7 +77,7 @@ The code page has a new box: “Explain each line in plain words”. The first l
 | `web/lib/learn.ts` | {{lines web/lib/learn.ts}} | Order, search and the rough numbers |
 | `web/components/learn.tsx` | {{lines web/components/learn.tsx}} | Loads the lessons, links to them |
 | `web/components/load.tsx` | {{lines web/components/load.tsx}} | The calculator |
-| `web/app/projects/[id]/learn/page.tsx` | {{lines web/app/projects/[id]/learn/page.tsx}} | The list of lessons, with the search |
+| `web/app/projects/[id]/learn/page.tsx` | {{lines web/app/projects/[id]/learn/page.tsx}} | The list of lessons, with the search. Since Milestone 8, it is the course |
 | `web/app/projects/[id]/learn/[lesson]/page.tsx` | {{lines web/app/projects/[id]/learn/[lesson]/page.tsx}} | One lesson |
 | `web/app/projects/[id]/design/page.tsx` | {{lines web/app/projects/[id]/design/page.tsx}} | The system design |
 
@@ -198,7 +200,7 @@ The number of database trips starts with what your busiest page really reads ([[
 
 1. **During the import**, `build_report` calls `Learn` and stores the result with the project. The sentences are stored with each file, in the new column `steps`.
 2. **The lessons** are the same for everybody. So `GET /api/ideas` sends them once, and the browser keeps them ([[web/components/learn.tsx:useLessons]]).
-3. **The page** puts both together: `arrange` ([[web/lib/learn.ts:arrange]]) places first what your project uses, then what is good to know next, and at the end the rest.
+3. **The order** comes from the course since Milestone 8: `outline` ([[course/build.py:Course.outline]]) places first what your project uses, then what is good to know next, and at the end the rest.
 
 **Projects from before** have no sentences yet, because they are written during the import. The pages say so and offer a button: a GitHub project is loaded again with one click, a ZIP has to be chosen again. The change of the database itself only adds an empty list, so nothing is lost.
 

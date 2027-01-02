@@ -28,6 +28,11 @@ MODES = {
     "quiz": ("quiz", ()),
     "open": ("open", ("request", "page", "change", "choice")),
     "interview": ("open", ("pitch", "request", "page", "change", "choice", "design", "technology")),
+    # Four styles of a mock interview. Within each one, the questions get harder.
+    "mock-basic": ("open", ("pitch", "page", "technology", "choice")),
+    "mock-technical": ("open", ("pitch", "request", "page", "technology", "design")),
+    "mock-deep": ("open", ("request", "change", "design", "idea")),
+    "mock-scenario": ("open", ("change", "design")),
     "design": ("open", ("design",)),
     "technology": ("open", ("technology",)),
     "ideas": ("open", ("idea",)),
@@ -40,7 +45,7 @@ TEXT = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max
 
 
 class Wanted(Body):
-    mode: Literal["quiz", "open", "interview", "design", "technology", "ideas", "introduction", "weak"]
+    mode: Literal["quiz", "open", "interview", "mock-basic", "mock-technical", "mock-deep", "mock-scenario", "design", "technology", "ideas", "introduction", "weak"]
     count: int = Field(5, ge=1, le=20)
     skill: Annotated[str, StringConstraints(max_length=40)] = ""
     about: Annotated[str, StringConstraints(max_length=2000)] = ""  # a file, function, route, technology or lesson
@@ -97,9 +102,10 @@ def start(wanted: Wanted, project: Ready, me: Me, db: Db) -> dict:
             # A question that was shown but not answered is still new. The ones that nobody has seen yet go first.
             groups[need, seen.get(question.id, 0) if need else 0].append(question)
     # "Tell me about this project" is how real interviews begin, however often it went well.
-    first = [q for group in groups.values() for q in group if q.kind == "pitch"][:1] if wanted.mode == "interview" else []
+    first = [q for group in groups.values() for q in group if q.kind == "pitch"][:1] if wanted.mode in ("interview", "mock-basic", "mock-technical") else []
     again = [q for q in groups.pop((0, 0), []) if q not in first]
-    chosen = first + choose(again, [[q for q in groups[key] if q not in first] for key in sorted(groups)], wanted.count - len(first))
+    rest = [[q for q in groups[key] if q not in first] for key in sorted(groups)]
+    chosen = first + (mixed if wanted.mode.startswith("mock-") else choose)(again, rest, wanted.count - len(first))
     if not chosen:
         text = "Nothing is weak or due right now." if wanted.mode == "weak" else "No question fits. Nothing about this could be proven well enough."
         raise Problem(404, text)
@@ -123,6 +129,16 @@ def choose(again: list[Question], others: list[list[Question]], count: int) -> l
     chosen = pick(again, (count + 1) // 2 if any(others) else count, seed)
     for group in (*others, again):
         chosen += pick([q for q in group if q not in chosen], count - len(chosen), seed)
+    return sorted(chosen, key=lambda q: q.level)
+
+
+def mixed(again: list[Question], others: list[list[Question]], count: int) -> list[Question]:
+    """For an interview: each kind of question in turn, because nobody asks about five requests in a row."""
+    order, chosen = [*choose(again, [], len(again))[: (count + 1) // 2], *(q for group in others for q in choose([], [group], len(group)))], []
+    while len(chosen) < count and len(chosen) < len(order):
+        left = [q for q in order if q not in chosen]
+        used = [q.kind for q in chosen]
+        chosen.append(min(left, key=lambda q: used.count(q.kind)))  # the first of the kind that came least often
     return sorted(chosen, key=lambda q: q.level)
 
 
@@ -155,6 +171,7 @@ def show(answer: Answer, question: Question, disputes: set) -> dict:
     if answer.state in ("self", "done", "failed"):
         found["facts"] = grading.facts_of(body)
         found["marks"] = answer.marks
+        found["better"] = answer.better
         found["explainable"] = bool(body["code"]) and question.kind in EXPLAINABLE
     return found
 
@@ -296,6 +313,25 @@ def go_deeper(answer: MyAnswer, db: Db) -> dict:
     new = db.scalar(added)
     db.commit()
     return {"added": bool(new)}
+
+
+@router.post("/answers/{answer_id}/better", status_code=202)
+def improve(answer: MyAnswer, me: Me, db: Db) -> dict:
+    """How it could be said in an interview. It is made only when somebody wants it, because each one costs a request."""
+    if answer.better and "error" not in answer.better:
+        return answer.better
+    question = db.get(Question, answer.question_id)
+    if answer.state != "done" or question.form != "open" or not (answer.given or {}).get("text"):
+        raise Problem(409, "Please answer first.")
+    project = db.scalar(select(Project).options(defer(Project.overview)).where(Project.id == question.project_id))
+    whose = ai_of(db, me, project)
+    if whose and not used_up(db, me, whose):
+        answer.better = {"waiting": True}
+        jobs.add(db, "better", me.id, project.id, answer.id)
+    else:
+        answer.better = grading.better_from_facts(question.body, answer)
+    db.commit()
+    return answer.better
 
 
 @router.post("/questions/{question_id}/explanation", status_code=202)

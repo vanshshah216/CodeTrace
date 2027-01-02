@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import UTC, datetime
 
 from codetrace import explain as explaining
+from codetrace import improve as improving
 from codetrace.gateway import Gateway
 from codetrace.grade import CONTRADICTED, MISSING, STATED, UNCLEAR, Mark, expected, follow_up, next_point
 from codetrace.grade import grade as compare
@@ -82,6 +83,30 @@ def read(marks: list[dict], facts: list) -> list[Mark]:
 def facts_of(body: dict) -> list[dict]:
     """What the user gets to see after answering."""
     return [{"text": f.text, "evidence": [asdict(e) for e in f.evidence]} for f in expected(OpenQuestion.from_dict(body))]
+
+
+def better(gateway: Gateway, body: dict, answer: Answer) -> dict:
+    """The facts as the student was asked for them, and everything they said, with the follow-up questions."""
+    question = spoken(body)
+    said = [answer.given["text"], *(f"Asked: {f['text']} They said: {f['reply']}" for f in answer.follow_ups or [] if f.get("reply"))]
+    remarks = {MISSING: " (Left out.)", CONTRADICTED: " (Said wrongly.)"}
+    marks = {fact.text: remarks[mark["verdict"]] for fact, mark in zip(question.facts, answer.marks or [], strict=False) if mark["verdict"] in remarks}
+    return improving.improve(gateway, question, said, marks) | {"good": already(question, answer)}
+
+
+def better_from_facts(body: dict, answer: Answer) -> dict:
+    question = spoken(body)
+    return improving.from_facts(question) | {"good": already(question, answer)}
+
+
+def already(question: OpenQuestion, answer: Answer) -> str:
+    """What was good comes from the marks and not from the AI, because an AI also praises what nobody said."""
+    return " ".join(fact.text for fact, mark in zip(question.facts, answer.marks or [], strict=False) if mark["verdict"] == STATED and not mark["disputed"])
+
+
+def spoken(body: dict) -> OpenQuestion:
+    question = OpenQuestion.from_dict(body)
+    return replace(question, facts=expected(question))
 
 
 def explanation(gateway: Gateway, body: dict) -> dict:

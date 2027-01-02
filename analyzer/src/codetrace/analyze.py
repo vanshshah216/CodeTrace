@@ -29,6 +29,8 @@ class Workspace:
     understood: set[tuple[str, str]]  # (caller, text) of calls known to be database operations
     notes: dict[str, str] = field(default_factory=dict)  # README and the like
     tools: list[str] = field(default_factory=list)  # names of files such as Dockerfile
+    texts: dict[str, str] = field(default_factory=dict)  # other Markdown files
+    packed: dict[str, bytes] = field(default_factory=dict)  # slides and Word documents, not opened yet
     _lines: dict[str, list[str]] = field(default_factory=dict)
     _safe: dict[str, list[str]] = field(default_factory=dict)
 
@@ -57,6 +59,7 @@ def open_workspace(root: Path | str) -> Workspace:
     space = read_workspace(found.sources, found.configs, found.skipped)
     space.notes = found.notes
     space.tools = found.tools
+    space.texts, space.packed = found.texts, found.packed
     return space
 
 

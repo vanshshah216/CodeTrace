@@ -1,0 +1,9 @@
+<svg viewBox="0 0 680 250" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, sans-serif" font-size="11" fill="#1b2230">
+<defs><marker id="cw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6b85"/></marker></defs>
+<g fill="#e8f0fb" stroke="#2f6fc4"><rect x="8" y="12" width="170" height="54" rx="5"/><rect x="8" y="98" width="170" height="54" rx="5"/><rect x="8" y="184" width="170" height="54" rx="5"/></g>
+<g fill="#fff8e3" stroke="#b58a1b"><rect x="256" y="70" width="168" height="110" rx="5"/></g>
+<g fill="#eaf6ee" stroke="#3a8f5c"><rect x="502" y="12" width="170" height="54" rx="5"/><rect x="502" y="98" width="170" height="54" rx="5"/><rect x="502" y="184" width="170" height="54" rx="5"/></g>
+<g font-weight="600"><text x="20" y="35">The texts</text><text x="20" y="121">The map of the project</text><text x="20" y="207">Your own words</text><text x="268" y="96">Course</text><text x="514" y="35">Lessons, cards, questions</text><text x="514" y="121">Interview preparation</text><text x="514" y="207">Last-minute revision</text></g>
+<g font-size="10"><text x="20" y="52">written once, by hand</text><text x="20" y="138">proven, with file and line</text><text x="20" y="224">README, reasons, your part</text><text x="268" y="116">which lessons fit?</text><text x="268" y="132">which facts belong in them?</text><text x="268" y="148">what is missing, and</text><text x="268" y="162">who has to fill it in?</text><text x="514" y="52">in up to twelve chapters</text><text x="514" y="138">19 to 63 questions</text><text x="514" y="224">1, 3 and 5 minutes</text></g>
+<g stroke="#5b6b85" fill="none" marker-end="url(#cw)"><path d="M178 39C220 39 216 100 254 100"/><path d="M178 125H254"/><path d="M178 211C220 211 216 150 254 150"/><path d="M424 100C464 100 460 39 500 39"/><path d="M424 125H500"/><path d="M424 150C464 150 460 211 500 211"/></g>
+</svg>

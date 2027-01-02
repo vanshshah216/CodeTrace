@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .analyze import Workspace, open_workspace
 from .discover import is_test
+from .documents import read_documents
 from .flows import build_flows
 from .guide import Guide
 from .ingest import extract_zip
@@ -61,6 +62,7 @@ def report_on(space: Workspace, started: float) -> dict:
             "findings": [asdict(f) for f in study.findings()],
             "guide": explained,
             "learn": learned,
+            "documents": read_documents(space.notes | space.texts, space.packed),
             "seconds": round(time.perf_counter() - started, 1),
         },
         "files": files(space, learn.steps),

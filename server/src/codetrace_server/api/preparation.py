@@ -118,12 +118,13 @@ def decisions(project: MyProject, db: Db) -> list[dict]:
 
 @router.put("/decisions")
 def decide(decided: Decided, project: MyProject, db: Db) -> dict:
-    """An empty entry deletes it."""
-    values = {"reason": decided.reason, "option": decided.option, "drawback": decided.drawback}
+    """What isn't sent stays as it is, because a lesson asks only for the reason. An empty entry deletes it."""
+    sent, old = decided.model_fields_set - {"topic"}, db.get(Decision, (project.id, decided.topic))
+    values = {name: getattr(old if old and sent and name not in sent else decided, name) for name in ("reason", "option", "drawback")}
     if not any(values.values()):
         db.query(Decision).filter_by(project_id=project.id, topic=decided.topic).delete()
     else:
-        if db.scalar(select(func.count()).select_from(Decision).where(Decision.project_id == project.id)) >= 100:
+        if not old and db.scalar(select(func.count()).select_from(Decision).where(Decision.project_id == project.id)) >= 100:
             raise Problem(409, "100 decisions are enough for one project.")
         db.execute(insert(Decision).values(project_id=project.id, topic=decided.topic, **values)
                    .on_conflict_do_update(index_elements=["project_id", "topic"], set_={**values, "updated": datetime.now(UTC)}))

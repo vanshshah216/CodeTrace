@@ -170,7 +170,7 @@ services:
     mem_limit: 256m
     pids_limit: 50
     healthcheck: # there is a copy from the last 26 hours
-      test: ["CMD-SHELL", "find /var/lib/postgresql/data -name '*.dump' -mmin -1560 | grep -q ."]
+      test: ["CMD-SHELL", "find /var/lib/postgresql/data -name '*.dump' -size +0 -mmin -1560 | grep -q ."]
       interval: 10s
 
 networks:

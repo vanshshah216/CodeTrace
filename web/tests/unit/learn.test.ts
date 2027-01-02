@@ -1,30 +1,15 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { advice, arrange, calculate, find, rough, space, words } from "../../src/lib/learn.ts";
+import { advice, calculate, find, rough, space, words } from "../../src/lib/learn.ts";
 import { MODES, SKILLS } from "../../src/lib/text.ts";
-import type { Learned, Lessons } from "../../src/lib/types.ts";
+import type { Lessons } from "../../src/lib/types.ts";
 
 const raw = JSON.parse(readFileSync(new URL("../../../analyzer/src/codetrace/ideas.json", import.meta.url), "utf-8"));
 const lessons: Lessons = {
   groups: raw.groups.map(([id, title, text]: string[]) => ({ id, title, text })),
   ideas: raw.ideas,
 };
-const learned = (id: string, state: Learned["state"]): Learned => ({ id, state, text: ["x"], evidence: [] });
-
-test("what the project uses comes first, and no lesson is lost", () => {
-  const { groups, rest } = arrange(lessons, [learned("indexes", "next"), learned("orm", "found"), learned("async", "found")]);
-  assert.deepEqual(
-    groups.map((group) => [group.id, group.rows.map((row) => row.lesson.id)]),
-    [
-      ["code", ["async"]],
-      ["data", ["orm", "indexes"]],
-    ],
-  );
-  assert.equal(rest.length, lessons.ideas.length - 3);
-  assert.equal(arrange(lessons, []).rest.length, lessons.ideas.length);
-});
-
 test("a word is found, and the exact one comes first", () => {
   const found = find(lessons.ideas, " Index ");
   assert.equal(found.words[0]?.word, "index");
@@ -59,6 +44,6 @@ test("every skill and mode of the server has a name", () => {
   const skills = [...(/^SKILLS = \{([^}]+)\}/m.exec(grading)?.[1] ?? "").matchAll(/: "(\w+)"/g)].map((one) => one[1] ?? "");
   assert.ok(skills.length > 6 && skills.every((name) => SKILLS[name]), String(skills));
   const practice = readFileSync(new URL("../../../server/src/codetrace_server/api/practice.py", import.meta.url), "utf-8");
-  const modes = [...(/^MODES = \{([\s\S]+?)^\}/m.exec(practice)?.[1] ?? "").matchAll(/^ {4}"(\w+)":/gm)].map((one) => one[1] ?? "");
+  const modes = [...(/^MODES = \{([\s\S]+?)^\}/m.exec(practice)?.[1] ?? "").matchAll(/^ {4}"([\w-]+)":/gm)].map((one) => one[1] ?? "");
   assert.deepEqual([...modes].sort(), Object.keys(MODES).sort());
 });

@@ -7,10 +7,11 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { verdictOf } from "@/components/feedback";
 import { usePractise } from "@/components/practise";
 import { Quiz } from "@/components/quiz";
+import { Summary } from "@/components/summary";
 import { Button, LinkButton, Notice, PageTitle, Rich, Waiting } from "@/components/ui";
 import { Written } from "@/components/written";
 import { api, useApi } from "@/lib/api";
-import { MODES, skill } from "@/lib/text";
+import { isInterview, MODES, skill } from "@/lib/text";
 import type { Answer, Practice } from "@/lib/types";
 
 const over = (answer: Answer) => ["done", "self", "failed"].includes(answer.state);
@@ -36,7 +37,7 @@ export default function PracticeRoom() {
     error,
     mutate,
   } = useApi<Practice>(`/practices/${id}`, {
-    refreshInterval: (found) => (found?.answers.some((one) => one.state === "grading") ? 1000 : 0),
+    refreshInterval: (found) => (found?.answers.some((one) => one.state === "grading" || one.better?.waiting) ? 1000 : 0),
     revalidateOnFocus: false,
   });
   const [place, setPlace] = useState<string | "end" | null>(null);
@@ -174,7 +175,7 @@ function NextStep({ answer, last, next, harder }: { answer: Answer; last: boolea
 }
 
 function title({ answers, mode }: Practice, right: number, counted: number): string {
-  if (!counted) return mode === "interview" ? "The interview is over" : "That's all for now";
+  if (!counted) return isInterview(mode) ? "The interview is over" : "That's all for now";
   return answers.every((one) => one.form === "quiz") ? `${right} of ${counted} right` : `${right} of ${counted} hold in an interview`;
 }
 
@@ -194,6 +195,7 @@ function End({ practice, refresh }: { practice: Practice; refresh: () => Promise
             ? `Look again at: ${topics.join(", ")}. These questions come back in “Weak and due”.`
             : "Everything was right. These questions come back later, so that it stays that way."}
       </PageTitle>
+      {isInterview(mode) && <Summary practice={practice.id} project={project.id} marked={counted.length} />}
       <ul className="grid gap-3">
         {answers.map((answer, index) => {
           const verdict = verdictOf(answer);

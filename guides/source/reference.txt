@@ -496,7 +496,6 @@ Objection | Which fact is wrong, or which verdict.
 start | Chooses the questions and saves a new practice.
 read | One practice with all its questions.
 give | Takes an answer. A quiz is marked at once, a text goes to the AI or to the person.
-count_ai | Counts how often a person used the AI today.
 mark | Saves the marks that people gave themselves.
 save | Writes several values into an answer.
 explain | Orders an explanation of the code.
@@ -531,6 +530,8 @@ Job | One piece of work for a worker.
 sessions | The connections to the database, with time limits.
 
 # server/worker.py
+better | Lets the AI write how an answer could be said, and saves it.
+turn | With the key for everybody, one request after the other. With an own key, nobody waits.
 download | Loads the ZIP from GitHub and adds a job for the offline worker.
 analyze | Runs the analyzer in its own process, and returns what to save.
 row | Turns one question into a row for the database.
@@ -542,6 +543,8 @@ loop | Takes one job after another.
 run | Starts a worker: four at once for the online one, one for the offline one.
 
 # server/grading.py
+better_from_facts | The same without an AI: the proven facts in their order.
+spoken | The question with what a good answer contains: the facts, or for a decision the reason, another option and a drawback.
 quiz | Marks a quiz question. No AI is needed.
 by_hand | Turns the marks that people gave themselves into a result.
 plain | A mark as plain data.
@@ -725,3 +728,144 @@ Learn.direct | Pages that ask a hosted database without an own server.
 Learn._parts | Browser, server, database, memory and other services, each with its sentence.
 Learn.parts | The same list, for the page.
 Learn.for_visitors | Whether somebody waits for this line, or only a script runs it.
+
+# course/build.py
+Lesson | One lesson before its text is put together: its chapter, whether it is necessary, and what it builds on.
+slug | `Tailwind CSS` → `tailwind-css`, for an address.
+Course | The course of one project.
+Course.__init__ | Collects the lessons, in the order of the chapters.
+Course.all | Every lesson that is possible, with the chapter in which it belongs for this project.
+Course.connected | The box “What this builds on”.
+Course.id_of | The lesson about a technology or an idea, by its name.
+Course.basic | A lesson from `basics.md`, with an example from the project.
+Course.idea | A lesson about an idea, such as “Middleware”, with your lines and its cards.
+Course.tool | A lesson about a technology: what it is, why it exists, and where your project uses it.
+Course.cards | All cards of the lessons that belong to this project.
+
+# course/texts.py
+Check | A question with its options and a reason for each of them.
+Text | One lesson as it stands in its file.
+Text.needs | The lessons that should be read before.
+split | `a, b` → a list.
+checks_in | Reads the part `check`.
+cards_in | Reads the part `cards`: always a question and its answer.
+read | Reads a whole file with lessons.
+folder | The text of a file in this folder.
+
+# course/facts.py
+place | A file and a line, as a proof.
+Facts | Everything that is known about the project, for all lessons.
+Facts.__init__ | Takes the stored map apart.
+Facts.decided | What you wrote about a decision.
+Facts.own | What you wrote into one of the empty fields.
+Facts.file | One file with its sentences. It is loaded only when a lesson needs it.
+Facts.found | Whether the project uses an idea.
+Facts.used_for | The technologies with a certain job, such as “the database”.
+Facts.server | What the server is made with.
+Facts.screen | What the pages are made with.
+Facts.things | The kinds of data.
+Facts.languages | The programming languages, as people write them.
+Facts.web | Whether it is a website or a server at all.
+Facts.data | Whether it has data or a database.
+Facts.facts_of | The proven facts about a request or a page, from Milestone 3.
+Facts.title | A request as people say it, such as `GET /books`.
+Facts.handler | The function that answers, with its file.
+Facts.changes | The data that a request changes.
+Facts.reads | The data that a request reads.
+Facts.guards | How often each check runs before a request.
+Facts.changing | The requests that change something.
+Facts.lines | Some lines of a file with their sentences.
+
+# course/project.py
+paragraphs | A part of `project.md` as paragraphs.
+entries | The same as a list.
+capital | The first letter becomes large.
+names | Some names as a list, such as `a`, `b` and 3 more.
+Pages | Makes the lessons about the project itself.
+Pages.__init__ | Remembers the facts.
+Pages.lessons | Which of these lessons the project needs.
+Pages.gist | One sentence about a feature.
+Pages.ask | An empty field for something that only you know.
+Pages.pages | A table of pages: address, component, and what each one does.
+Pages.shown | A function line by line.
+Pages.what | “What is your project?”
+Pages.tour | “A tour: everything people can do”.
+Pages.example | One action from the click to the answer.
+Pages.together | How the technologies work together.
+Pages.parts | The big parts, each with what happens without it.
+Pages.way | The way of one request, this time with its code.
+Pages.feature | The lesson about one feature.
+Pages.introduction | How this lesson begins.
+Pages.wondered | What an interviewer may ask about a feature.
+Pages.practised | The cards and questions about a feature.
+Pages.data | What is stored, and who reads and changes it.
+Pages.uses | The names of those who read or change something.
+Pages.files | Which files to read first.
+Pages.decisions | How to give reasons for a decision, with fields for yours.
+Pages.failures | Where the code answers with an error, and when.
+Pages.challenge | How to talk about a hard problem.
+Pages.limits | What the code can't do yet.
+Pages.following | What you would do next.
+_has | A condition: the project has technologies for these jobs.
+
+# course/prepare.py
+pairs | Reads the follow-up questions with their answers.
+Preparation | All interview questions of one project.
+Preparation.__init__ | Remembers the course and its facts.
+Preparation.values | Looks for a value for each gap.
+Preparation.stack | The technologies as a story, from the page to the database.
+Preparation.screen | Values about pages and components.
+Preparation.learned | What the project has to do with an idea, as a value.
+Preparation.server | Values about requests, checks and features.
+Preparation.data | Values about the data.
+Preparation.trouble | Values about logins, settings, errors and limits.
+Preparation.allowed | Whether a question fits the project. Without a login, nobody asks about it.
+Preparation.questions | All questions, by category and level.
+Preparation.question | One question with all its parts, and how long the answer takes.
+Preparation.written | The questions from `prepare.md`, with your facts in the gaps.
+capital | The first letter becomes large.
+_either | `a, b or c`.
+_at | Where a request stands, as a proof.
+_paragraphs | A part of the file as paragraphs.
+
+# course/revision.py
+revision | The page for the last evening.
+
+# course/tutor.py
+words_of | The words of a text that mean something.
+pairs | All pairs of neighbouring words.
+repeats | Whether an explanation is nearly the same as an earlier one.
+
+# documents.py
+Section | One part of a document, with its heading and its place.
+kind_of | What a part is about, read from its heading.
+tidy | Removes tags and secrets, and cuts very long texts.
+of_word | The parts of a Word file.
+
+# improve.py
+place | The file and line of a step, if it is one that can be compared.
+material | What the AI gets to see: the question, the facts and the answer.
+
+# server/api/course.py
+Card | A turned card: known or not.
+Check | An answer to a question.
+Read | Whether a lesson was read to the end.
+Ask | A question to the tutor: a button, or your own words.
+course_of | Puts the course together from the stored map. Files are loaded only when a lesson needs them.
+outline | The roadmap with everything you did, and where to go on.
+read | One lesson.
+known | The lesson, or “not found”.
+cards | All cards for the revision.
+turn | You turned a card.
+computed | A question from Milestone 2, in the form of the course.
+test | The current test of a chapter.
+one_of | The chapter, if it has a test.
+talks | Your questions in a lesson and the answers.
+forget | Deletes the questions of a lesson.
+prepare | The interview questions, and which of them you can answer.
+one_question | One interview question with everything that belongs to it.
+ready | You can answer this question, or not yet.
+last_minute | The page for the last evening, with the cards you didn't know.
+
+# server/api/summary.py
+summary | What held in an interview, what was missing, and which lessons help.

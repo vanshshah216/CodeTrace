@@ -16,7 +16,8 @@ from .security import new_seal
 ROLES = ("api", "online", "offline")
 # Deleting a project removes its rows in all tables. PostgreSQL does that as the owner, so no role needs these rights.
 RIGHTS = """
-    grant select, insert, update, delete on users, logins, projects, practices, answers, disputes, decisions, plans, rates to codetrace_api;
+    grant select, insert, update, delete on users, logins, projects, practices, answers, disputes, decisions, plans, rates, marks to codetrace_api;
+    grant select, insert, delete on talks to codetrace_api;
     grant select, update on questions to codetrace_api;
     grant select on files to codetrace_api;
     grant insert on uploads to codetrace_api;
@@ -26,6 +27,8 @@ RIGHTS = """
     grant select, insert, update on jobs to codetrace_online;
     grant select, update on answers, questions to codetrace_online;
     grant select (id, user_id, url, ai_allowed), update (state, error) on projects to codetrace_online;
+    grant select on talks to codetrace_online;
+    grant update (state, material, reply, served_by, error) on talks to codetrace_online;
     grant select on ai_keys to codetrace_online;
     grant insert on uploads to codetrace_online;
     grant select, delete on rates to codetrace_online;

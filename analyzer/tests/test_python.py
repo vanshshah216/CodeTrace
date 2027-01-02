@@ -170,3 +170,9 @@ def test_functions_that_run_before_every_request():
 def test_a_variable_made_from_itself_does_not_loop():
     for source in ("import pandas as pd\ndf = pd.read_csv('x')\ndf = df.dropna()\n", "df = df.dropna()\n", "a = b.c()\nb = a.d()\n"):
         assert analyze({"app.py": source}).edges == []
+
+
+def test_a_variable_that_names_itself_as_its_type():
+    """Valid Python. It used to send the search for the type in circles."""
+    for source in ("x: x = 1\ndef show():\n    return x.y()\n", "a: b = 1\nb: a = 2\ndef show():\n    return a.y() + b.z()\n"):
+        assert "app.py::show" in analyze({"app.py": source}).symbols

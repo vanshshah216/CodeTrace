@@ -35,7 +35,7 @@ GUIDES = {
     "milestone-1.md": "Milestone 1 - The project map.pdf", "milestone-2.md": "Milestone 2 - Computed questions.pdf",
     "milestone-3.md": "Milestone 3 - Your own words.pdf", "milestone-4.md": "Milestone 4 - The server.pdf",
     "milestone-5.md": "Milestone 5 - The website.pdf", "milestone-6.md": "Milestone 6 - Running it safely.pdf",
-    "milestone-7.md": "Milestone 7 - Learning.pdf",
+    "milestone-7.md": "Milestone 7 - Learning.pdf", "milestone-8.md": "Milestone 8 - The course.pdf",
 }
 BROWSERS = ["chrome", "msedge", r"C:\Program Files\Google\Chrome\Application\chrome.exe",
             r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"]

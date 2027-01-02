@@ -1,19 +1,4 @@
-import type { Learned, Lesson, Lessons } from "./types.ts";
-
-export type Row = { lesson: Lesson; learned?: Learned };
-
-/** The lessons of each group: first what the project uses, then what is good to know next. The others come in `rest`. */
-export function arrange({ groups, ideas }: Lessons, learned: Learned[]) {
-  const known = new Map(learned.map((one) => [one.id, one]));
-  const rows: Row[] = ideas.map((lesson) => ({ lesson, learned: known.get(lesson.id) }));
-  const of = (group: string, state: Learned["state"]) => rows.filter((row) => row.lesson.group === group && row.learned?.state === state);
-  return {
-    groups: groups
-      .map((group) => ({ ...group, rows: [...of(group.id, "found"), ...of(group.id, "next")] }))
-      .filter((group) => group.rows.length),
-    rest: rows.filter((row) => !row.learned),
-  };
-}
+import type { Lesson } from "./types.ts";
 
 export type Word = { word: string; meaning: string; lesson: Lesson };
 

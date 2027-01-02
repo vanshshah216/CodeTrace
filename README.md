@@ -20,10 +20,10 @@ Then open http://localhost:4180, create an account and import a ZIP file or a pu
 
 | Understand | Learn | Practise | Defend |
 |---|---|---|---|
-| The whole project explained, from its pages to its data | 53 lessons about the ideas behind it, each with your own code as the example | Quizzes: which function, what happens if, find the mistake | "Tell me about this project" |
-| Each request, from the click to the database | The system design: parts, rough numbers, the first bottlenecks | Explain your code in your own words, with follow-up questions | Why you chose this, and what else you could have used |
-| Code, with who uses what | Each line of code in plain words | Mock interviews, system design | Which claims of your resume the code supports |
-| | Your technologies, with their drawbacks | Progress, weak spots, and a plan up to the day of the interview | |
+| The whole project explained, from its pages to its data | A course in up to twelve chapters, from "what is a program?" to your own code | Flashcards after each lesson, a test after each chapter | "Tell me about this project", in one, three and five minutes |
+| Each request, from the click to the database | A tutor in each lesson, who knows your project | Quizzes: which function, what happens if, find the mistake | 19 to 63 interview questions, each with an answer that you can say aloud |
+| Code, with who uses what | Each line of code in plain words | Mock interviews in five styles, with follow-up questions | Why you chose this, and what else you could have used |
+| The system design: parts, rough numbers, the first bottlenecks | Your technologies, with their drawbacks | Progress, weak spots, and a plan up to the day of the interview | Which claims of your resume the code supports |
 
 ## How it works
 
@@ -39,6 +39,8 @@ flowchart LR
   A --> C[Program checks each quote]
   C --> R[Feedback with proof]
 ```
+
+The [course](docs/09-the-course.md) joins texts that were written once with the same facts. No AI writes it. Only the tutor uses one, for your own questions, and its answers are marked.
 
 The code of your project is never run. How often CodeTrace is right was measured on real public projects: see [questions](docs/04-question-accuracy.md), [analyzer](docs/03-analyzer-accuracy.md) and [grading](docs/06-milestone-3-design.md#stage-3-as-built).
 

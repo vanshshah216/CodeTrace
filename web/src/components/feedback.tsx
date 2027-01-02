@@ -157,8 +157,67 @@ export function Feedback({
           <FactRow key={index} answer={answer} index={index} mark={mark} project={project} refresh={refresh} />
         ))}
       </ul>
+      {answer.given?.text && <Better answer={answer} refresh={refresh} />}
       {ai && answer.explainable && <Explain question={answer.question_id} project={project} />}
     </section>
+  );
+}
+
+/** The same answer as it could sound in an interview. Made only when somebody asks for it. */
+function Better({ answer, refresh }: { answer: Answer; refresh: () => Promise<unknown> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const { better } = answer;
+  async function ask() {
+    setBusy(true);
+    setError("");
+    try {
+      await api("POST", `/answers/${answer.id}/better`);
+      await refresh();
+    } catch (problem) {
+      setError(message(problem));
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (better?.waiting) return <Loading text="Writing it the way you could say it" />;
+  if (better?.answer)
+    return (
+      <div className="mt-6 border-t border-line pt-5">
+        <h3 className="text-lg">How you could say it</h3>
+        {better.good && (
+          <p className="mt-2">
+            <span className="font-medium text-good">You already said: </span>
+            <Rich text={better.good} />
+          </p>
+        )}
+        <p className="mt-3 border-l-3 border-marker pl-5 text-lg leading-relaxed">
+          <Rich text={better.answer} />
+        </p>
+        {better.tip && (
+          <p className="mt-3">
+            <span className="font-medium">For the next time: </span>
+            <Rich text={better.tip} />
+          </p>
+        )}
+        {better.service && (
+          <p className="mt-2 text-sm text-soft">
+            Written by an AI from your answer and the facts above. Check that it is true for you before you say it.
+          </p>
+        )}
+      </div>
+    );
+  return (
+    <div className="mt-4 border-t border-line pt-5">
+      <Button busy={busy} onClick={ask}>
+        How could I say it better?
+      </Button>
+      {(error || better?.error) && (
+        <Notice tone="warn" className="mt-3">
+          {error || better?.error}
+        </Notice>
+      )}
+    </div>
   );
 }
 

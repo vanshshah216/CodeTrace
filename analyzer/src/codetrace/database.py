@@ -36,6 +36,9 @@ PYMONGO = {
     "update_one": "write", "update_many": "write", "replace_one": "write", "delete_one": "delete",
     "delete_many": "delete", "find_one_and_update": "write", "find_one_and_delete": "delete",
 }
+# `db.insert(users)`: the table is the value in the brackets, and it was made with pgTable("users", ...).
+DRIZZLE = {"from": "read", "leftJoin": "read", "innerJoin": "read", "rightJoin": "read", "fullJoin": "read", "insert": "write", "update": "write", "delete": "delete"}
+DRIZZLE_TABLE, DRIZZLE_OWN = re.compile(r"(?:pg|mysql|sqlite|singlestore)Table"), re.compile(r"(?:pg|mysql|sqlite|singlestore)TableCreator")
 MODEL_FACTORIES = {"mongoose.model", "model", "sequelize.define", "db.define", "mongoose.models.model"}
 PYTHON_MODEL_BASES = {"SQLModel", "Base", "Model", "DeclarativeBase", "Document", "BaseModel"}
 
@@ -44,6 +47,7 @@ class Database:
     def __init__(self, resolver: Resolver):
         self.r = resolver
         self.prisma = any(i.module == "@prisma/client" for f in resolver.files.values() for i in f.imports.values())
+        self.drizzle = self.drizzle_tables()
         self.ops: list[DbOp] = []
         self.understood: set[tuple[str, str]] = set()  # (caller, text) of every call that is one of these operations
 
@@ -143,7 +147,30 @@ class Database:
         if call.name == "from" and call.receiver and "supabase" in call.receiver[-1].lower():
             table = call.args[0].parts if call.args else None
             return self.supabase_action(facts, call), table[0][1] if table else None, "Supabase"
+        if call.name in DRIZZLE and call.receiver and call.args and call.args[0].name:
+            table = self.drizzle_table(facts, call.caller, call.args[0].name)
+            return (DRIZZLE[call.name], table, "Drizzle") if table else None
+        if call.name in ("findMany", "findFirst") and len(call.receiver) >= 3 and call.receiver[-2] == "query" and call.receiver[-1] in self.drizzle:
+            return "read", call.receiver[-1], "Drizzle"
         return None
+
+    def drizzle_table(self, facts: FileFacts, scope: str, name: str) -> str | None:
+        """The name of the constant, because that is how the code calls the table everywhere."""
+        whole, _, last = name.rpartition(".")
+        target = self.r.resolve_chain(facts.path, scope, (*whole.split("."), last)) if whole else self.r.lookup(facts.path, scope, last)
+        symbol = self.r.symbols.get(target.value) if target and target.kind == "symbol" else None
+        return symbol.name if symbol and self.drizzle.get(symbol.name) and symbol.id in self.drizzle[symbol.name] else None
+
+    def drizzle_tables(self) -> dict[str, set[str]]:
+        """Every table that is made with Drizzle, also through a maker of the project's own, such as `createTable = pgTableCreator(...)`."""
+        made = [(f, symbol, f.inits[symbol.parent or f.module_id, symbol.name]) for f in self.r.files.values() if any(i.module.startswith("drizzle-orm") for i in f.imports.values())
+                for symbol in f.symbols.values() if (symbol.parent or f.module_id, symbol.name) in f.inits]
+        makers = {symbol.name for _, symbol, init in made if DRIZZLE_OWN.fullmatch(init.name)}
+        found: dict[str, set[str]] = {}
+        for _, symbol, init in made:
+            if DRIZZLE_TABLE.fullmatch(init.name) or (init.name in makers and not init.receiver):
+                found.setdefault(symbol.name, set()).add(symbol.id)
+        return found
 
     def supabase_action(self, facts: FileFacts, call: Call) -> str:
         """What follows in the same chain says it: `.from("books").select()` reads."""

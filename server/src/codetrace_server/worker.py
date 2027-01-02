@@ -14,6 +14,7 @@ from collections.abc import Callable
 from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
 
+from codetrace.course import tutor as teacher
 from codetrace.gateway import SERVICES, Gateway, GatewayError, Service
 from codetrace.ingest import IngestError, Limits, fetch_github
 from codetrace.isolate import run_limited
@@ -23,7 +24,7 @@ from sqlalchemy.orm import Session
 
 from . import grading, included, jobs
 from .config import LIMITS
-from .db import AiKey, Answer, File, Job, Project, Question, Upload, sessions
+from .db import AiKey, Answer, File, Job, Project, Question, Talk, Upload, sessions
 from .limits import tidy
 from .logs import place
 from .security import unseal
@@ -138,6 +139,44 @@ def explain(job: Job) -> Save:
     return save
 
 
+def tutor(job: Job) -> Save:
+    """Everything that the AI may see was put into the talk by the API. The project itself is out of reach here."""
+    with sessions()() as db:
+        material = db.scalar(select(Talk.material).where(Talk.id == job.about))
+        gateway = open_gateway(db, job)
+    if not material:
+        raise Fatal("This question is gone.")
+    try:
+        with turn(gateway):
+            reply, service = teacher.reply(gateway, material["text"], material["names"], material["earlier"])
+    except GatewayError as error:
+        raise Fatal(str(error)) from error
+    if not reply:
+        raise Fatal("The AI had nothing to say. Please ask in other words.")
+
+    def save(db: Session) -> None:
+        db.execute(update(Talk).where(Talk.id == job.about).values(state="done", reply=reply, served_by=service, material=None))
+
+    return save
+
+
+def better(job: Job) -> Save:
+    with sessions()() as db:
+        answer = db.get(Answer, job.about)
+        question = db.get(Question, answer.question_id)
+        gateway = open_gateway(db, job)
+    try:
+        with turn(gateway):
+            found = grading.better(gateway, question.body, answer)
+    except GatewayError as error:
+        raise Fatal(str(error)) from error
+
+    def save(db: Session) -> None:
+        db.execute(update(Answer).where(Answer.id == answer.id).values(better=found))
+
+    return save
+
+
 def open_gateway(db: Session, job: Job) -> Gateway:
     """The user's own key, or the one for everybody. And only if they allowed it for this project."""
     allowed = db.scalar(select(Project.ai_allowed).where(Project.id == job.project_id))
@@ -162,7 +201,7 @@ def service_of(saved: AiKey, user_id: str) -> Service | None:
     return dataclasses.replace(service, own_key=key) if key else None
 
 
-WORK = {"download": download, "analyze": analyze, "grade": grade, "explain": explain}
+WORK = {"download": download, "analyze": analyze, "grade": grade, "explain": explain, "tutor": tutor, "better": better}
 
 
 # --- the loop -------------------------------------------------------
@@ -206,6 +245,10 @@ def give_up(job: Job, text: str) -> str:
                 db.execute(Upload.__table__.delete().where(Upload.project_id == job.project_id))
         elif job.kind == "grade":
             db.execute(update(Answer).where(Answer.id == job.about).values(state="failed", error=text))
+        elif job.kind == "tutor":
+            db.execute(update(Talk).where(Talk.id == job.about).values(state="failed", error=text, material=None))
+        elif job.kind == "better":
+            db.execute(update(Answer).where(Answer.id == job.about).values(better={"error": text}))
         else:
             db.execute(update(Question).where(Question.id == job.about).values(explanation={"error": text}))
         db.commit()

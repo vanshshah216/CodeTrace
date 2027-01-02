@@ -10,7 +10,7 @@ One rule shapes the whole design: **the yellow marker means “this line proves 
 
 **How to use this guide.** Look at sections 1 and 2 first, with the website open. Then read sections 4 to 8 with the code beside you. Section 10 has questions an interviewer may ask you. Section 11 lists every file.
 
-Code places look like this: [[web/lib/api.ts:api]]. Files that start with `web/` are in `web/src/`. Line numbers are those of the code on 31 December 2026.
+Code places look like this: [[web/lib/api.ts:api]]. Files that start with `web/` are in `web/src/`. Line numbers are those of the code on 2 January 2027.
 
 CONTENTS
 

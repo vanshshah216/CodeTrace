@@ -56,6 +56,8 @@ erDiagram
   projects ||--o{ questions : "asks about"
   projects ||--o{ decisions : "explained by"
   projects ||--o| plans : "prepared by"
+  projects ||--o{ marks : "learned in"
+  projects ||--o{ talks : "asked about"
   projects ||--o{ practices : "trained in"
   practices ||--o{ answers : holds
   questions ||--o{ answers : gets
@@ -73,6 +75,8 @@ erDiagram
 | `analyze` | offline | The ZIP | Overview, files and questions. The ZIP is deleted |
 | `grade` | online | Answer and facts | A mark for each fact |
 | `explain` | online | Question and its lines of code | Sentences with the lines that prove them |
+| `tutor` | online | A question in a lesson, with the lesson and its facts | Paragraphs, each with a label |
+| `better` | online | Answer and facts | How the answer could be said |
 
 States: `waiting`, `running`, `done`, `failed`. An error that the user can fix (private repository, damaged ZIP) fails at once. Anything else is tried three times.
 
@@ -98,6 +102,12 @@ Everything is JSON below `/api`. Errors have the form `{"error": "text for the u
 | `GET /projects/{id}/progress?ahead=` | Coverage, weak areas, what is due. `ahead` is the time difference, so that an answer at night belongs to the right day |
 | `GET, PUT /projects/{id}/plan` | Days until the interview and what to do on each |
 | `GET, PUT /projects/{id}/decisions` | The decision log |
+| `GET /projects/{id}/course`, `GET, PUT /projects/{id}/course/{lesson}` | The [course](09-the-course.md) with everything that was done, one lesson, and “I read it” |
+| `GET, POST /projects/{id}/cards`, `POST /projects/{id}/checks` | Flashcards, and answers to questions |
+| `GET, POST /projects/{id}/tests/{chapter}` | The test of a chapter |
+| `GET, POST, DELETE /projects/{id}/talks` | The tutor |
+| `GET /projects/{id}/prepare`, `GET, PUT /projects/{id}/prepare/{question}`, `GET /projects/{id}/revision` | Interview questions, and the page for the last evening |
+| `GET /practices/{id}/summary`, `POST /answers/{id}/better` | The end of an interview, and how to say an answer better |
 | `POST /projects/{id}/claims` | Compare lines of a resume with the code. Nothing is stored |
 | `GET /health` | For the container |
 

@@ -66,3 +66,38 @@ def test_two_chains_in_one_line_are_not_mixed_up():
 def test_the_usual_schema_is_not_part_of_the_name():
     assert operations({"a.py": "def f(c):\n    c.execute('INSERT INTO public.books VALUES (1)')\n    c.execute('SELECT * FROM books')\n"}) == [
         ("write", "books"), ("read", "books")]
+
+
+SCHEMA = """import { pgTable, pgTableCreator, text } from 'drizzle-orm/pg-core';
+export const users = pgTable('User', { id: text('id') });
+const createTable = pgTableCreator((name) => `shop_${name}`);
+export const posts = createTable('post', { id: text('id') });
+export const names = ['users'];
+"""
+
+
+def test_drizzle():
+    assert operations({
+        "db/schema.ts": SCHEMA,
+        "db/queries.ts": """import { drizzle } from 'drizzle-orm/postgres-js';
+import { users, posts, names } from './schema';
+import * as schema from './schema';
+const db = drizzle('x', { schema });
+export async function load(id) {
+  await db.select().from(users).where(id).limit(1);
+  await db.insert(posts).values({ id });
+  await db.update(schema.users).set({ id });
+  await db.delete(posts).where(id);
+  await db.query.users.findFirst({});
+}
+export function other(list) {
+  Array.from(names);
+  list.delete(id);
+  cache.query.names.findMany();
+}
+""",
+    }) == [("read", "users"), ("write", "posts"), ("write", "users"), ("delete", "posts"), ("read", "users")]
+
+
+def test_the_same_calls_without_drizzle_mean_nothing():
+    assert operations({"a.ts": "const users = pgTable('User', {});\nfunction f(db) { db.insert(users); db.query.users.findMany(); }"}) == []

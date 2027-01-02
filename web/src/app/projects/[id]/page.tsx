@@ -5,13 +5,17 @@ import { AiPermission } from "@/components/ai-permission";
 import { Architecture } from "@/components/architecture";
 import { AskMe } from "@/components/practise";
 import { DeleteProject, useProject } from "@/components/project";
-import { Card, Evidence, Outside, PageTitle, Rich } from "@/components/ui";
-import { summarize } from "@/lib/text";
+import { Card, Evidence, LinkButton, Outside, PageTitle, Rich } from "@/components/ui";
+import { useApi } from "@/lib/api";
+import { count, summarize } from "@/lib/text";
+import type { Course } from "@/lib/types";
 
 export default function OverviewPage() {
   const project = useProject();
   const { overview } = project;
   const { summary, technologies, findings, routes } = overview;
+  const { data: course } = useApi<Course>(`/projects/${project.id}/course`);
+  const begun = !!course && (course.lessons.done > 0 || course.checks.answered > 0 || course.next?.state !== "new");
   return (
     <>
       <PageTitle title={project.name}>
@@ -23,20 +27,28 @@ export default function OverviewPage() {
         )}
       </PageTitle>
 
-      <p className="-mt-3 mb-8">
-        <Link href={`/projects/${project.id}/explained`} className="font-medium text-link underline underline-offset-3">
-          Read the whole project explained, from its pages to its data
-        </Link>
-        <br />
-        <Link href={`/projects/${project.id}/learn`} className="font-medium text-link underline underline-offset-3">
-          Learn the ideas behind it, in plain words
-        </Link>
-      </p>
-
       <Card className="mb-10 border-ink">
-        <h2 className="text-xl">Start here</h2>
+        <h2 className="text-xl">{begun ? "Your course" : "Start here"}</h2>
         <p className="mt-1.5 mb-4 max-w-2xl text-soft">
-          Almost every interview begins with “Tell me about this project”. Try it once now. A short quiz then shows where you stand.
+          {begun && course
+            ? `${course.lessons.done} of ${course.lessons.total} lessons finished, ${course.cards.known} of ${course.cards.total} cards known.${course.cards.again ? ` ${count(course.cards.again, "card")} to repeat.` : ""}`
+            : "A course about this project, from the first basics to the questions of an interview. It teaches what your code really uses, and it needs no knowledge."}
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <LinkButton look="main" href={`/projects/${project.id}/learn${begun && course?.next ? `/${course.next.id}` : ""}`}>
+            {begun && course?.next ? `Go on: ${course.next.title.replaceAll("`", "")}` : "Open the course"}
+          </LinkButton>
+          {begun && <LinkButton href={`/projects/${project.id}/learn`}>See all chapters</LinkButton>}
+        </div>
+      </Card>
+
+      <section className="mb-12">
+        <h2 className="text-xl">Is the interview soon?</h2>
+        <p className="mt-1.5 mb-4 max-w-2xl text-soft">
+          Almost every one begins with “Tell me about this project”. Try it once now. A short quiz then shows where you stand.{" "}
+          <Link href={`/projects/${project.id}/prepare`} className="text-link underline underline-offset-3">
+            See the questions and answers for this project
+          </Link>
         </p>
         <AskMe
           project={project.id}
@@ -45,7 +57,7 @@ export default function OverviewPage() {
             { text: "Start a quiz", wish: { mode: "quiz", count: 10 } },
           ]}
         />
-      </Card>
+      </section>
 
       {routes.length > 0 && (
         <section className="mb-12">

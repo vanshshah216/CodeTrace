@@ -73,7 +73,7 @@ SIGNS: dict[str, tuple[set[str], str, str]] = {
                      "Several changes are joined, so that all or none of them count, in {files}."),
     "indexes": (set(), r"\bindex:\s*true\b|\bunique:\s*true\b|@@index\b|@@unique\b|\bindex\s*=\s*True\b|\bunique\s*=\s*[Tt]rue\b|@Index\b|CREATE (?:UNIQUE )?INDEX|\bUniqueConstraint\b|\.index\(\s*\{",
                 "Fields that are searched or must be unique are marked in {files}."),
-    "relations": (set(), r"\bref:\s*[\"'`]\w|\bForeignKey\b|\brelationship\(|@(?:OneToMany|ManyToOne|ManyToMany|OneToOne)\b|@relation\(|\.(?:hasMany|belongsTo|hasOne|belongsToMany)\(|\.populate\(",
+    "relations": (set(), r"\bref:\s*[\"'`]\w|\bForeignKey\b|\brelationship\(|@(?:OneToMany|ManyToOne|ManyToMany|OneToOne)\b|@relation\(|\.(?:hasMany|belongsTo|hasOne|belongsToMany)\(|\.populate\(|\.references\(\s*\(",
                   "One thing points to another in {files}."),
     "pages": (set(), r"\.limit\(|\.skip\(|\.offset\(|\.range\(|\bPageable\b|\.paginate\(|\btake:\s", "Only a part of a long list is loaded in {files}."),
     "permissions": (set(), r"\bisAdmin\b|\bis_admin\w*\b|\bis_superuser\b|\bhasRole\b|\bhasAuthority\b|@PreAuthorize\b|\brole\s*[!=]==?|\bpermission_required\b|\bowner_id\s*[!=]=",

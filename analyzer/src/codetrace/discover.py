@@ -29,6 +29,12 @@ TEST = re.compile(r"(^|/)(tests?|__tests__|__mocks__|spec|e2e|cypress)/|(^|/)(te
 MAX_BYTES = 1_000_000
 # What a project says about itself. Only for reading, never to analyze.
 NOTES = re.compile(r"^(readme(\.(md|rst|txt))?|index\.html)$", re.IGNORECASE)
+# Other texts of the author, and slides or Word documents, which many students add. Only for reading too.
+TEXTS = re.compile(r"\.(?:md|markdown)$", re.IGNORECASE)
+PACKED = re.compile(r"^[^~.].*\.(?:pptx|docx)$", re.IGNORECASE)  # `~$name` is a lock file of Office
+LEGAL = re.compile(r"^(?:license|licence|changelog|code_of_conduct|contributing|security|agents|claude)\b", re.IGNORECASE)
+MOST_TEXTS, MOST_PACKED = 12, 4
+MOST_PACKED_BYTES = 20_000_000
 # Files that build, test or release a project. Only their names are used, never what stands in them.
 TOOLS = re.compile(r"(?:^|/)(?:[\w.-]*Dockerfile[\w.-]*|(?:docker-)?compose[\w.-]*\.ya?ml|vercel\.json|netlify\.toml|Procfile|render\.yaml|fly\.toml|railway\.(?:json|toml)"
                    r"|Jenkinsfile|\.gitlab-ci\.yml|\.travis\.yml|\.env(?:\.(?:local|production|development))?)$|(?:^|/)\.(?:github/workflows|circleci)/[\w.-]+\.ya?ml$")
@@ -50,6 +56,8 @@ class Discovered:
     skipped: list[dict] = field(default_factory=list)
     notes: dict[str, str] = field(default_factory=dict)
     tools: list[str] = field(default_factory=list)
+    texts: dict[str, str] = field(default_factory=dict)
+    packed: dict[str, bytes] = field(default_factory=dict)
 
 
 def discover(root: Path) -> Discovered:
@@ -80,6 +88,12 @@ def discover(root: Path) -> Discovered:
             elif NOTES.match(name):
                 if full.stat().st_size <= MAX_BYTES:
                     found.notes[path] = full.read_text("utf-8", "replace")
+            elif TEXTS.search(name):
+                if full.stat().st_size <= MAX_BYTES and len(found.texts) < MOST_TEXTS and not LEGAL.match(name):
+                    found.texts[path] = full.read_text("utf-8", "replace")
+            elif PACKED.match(name):
+                if full.stat().st_size <= MOST_PACKED_BYTES and len(found.packed) < MOST_PACKED:
+                    found.packed[path] = full.read_bytes()
             elif suffix in OTHER_CODE:
                 found.skipped.append({"path": path, "reason": "language not supported yet"})
             elif suffix in EXTRACTORS:

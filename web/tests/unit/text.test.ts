@@ -1,7 +1,24 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { area, count, day, LONGEST_ANSWER, list, pieces, short, split, summarize, task, today } from "../../src/lib/text.ts";
+import {
+  area,
+  count,
+  day,
+  isInterview,
+  LONGEST_ANSWER,
+  list,
+  MOCKS,
+  MODES,
+  marks,
+  pieces,
+  short,
+  split,
+  spoken,
+  summarize,
+  task,
+  today,
+} from "../../src/lib/text.ts";
 import type { Overview, Route } from "../../src/lib/types.ts";
 
 test("names are taken apart", () => {
@@ -93,4 +110,37 @@ test("every task of the plan has a text, and all but reading can be started", ()
     assert.ok(text);
     assert.equal(mode === undefined, kind === "read");
   }
+});
+
+test("bold, italic and code in the texts of the course", () => {
+  const plain = (text: string) => ({ kind: "plain", text });
+  assert.deepEqual(marks("A **very** small *idea* in `a * b`."), [
+    plain("A "),
+    { kind: "bold", inside: [plain("very")] },
+    plain(" small "),
+    { kind: "italic", text: "idea" },
+    plain(" in "),
+    { kind: "code", text: "a * b" },
+    plain("."),
+  ]);
+  assert.deepEqual(marks("**Use `next()` here**"), [
+    { kind: "bold", inside: [plain("Use "), { kind: "code", text: "next()" }, plain(" here")] },
+  ]);
+  assert.deepEqual(marks('They ask: "And `a["b"]`?" Then *"no"*.'), [
+    plain("They ask: “And "),
+    { kind: "code", text: 'a["b"]' },
+    plain("?” Then "),
+    { kind: "italic", text: "“no”" },
+    plain("."),
+  ]);
+  // A star alone means nothing.
+  for (const text of ["2 * 3 * 4", "5* hotel", "**", "a ** b", "`x", "", "* point"])
+    assert.deepEqual(marks(text), text ? [plain(text)] : []);
+});
+
+test("every kind of practice has a name, and the interviews a summary", () => {
+  for (const mode of MOCKS) assert.ok(MODES[mode].name && isInterview(mode));
+  assert.equal(isInterview("quiz"), false);
+  assert.equal(spoken(95), "1:35 minutes");
+  assert.equal(spoken(20), "20 seconds");
 });

@@ -39,7 +39,7 @@ If an AI is allowed for a project, the question, its facts and the answer go to 
 
 Without an AI, everything works except the automatic comparison of written answers. People can then compare them themselves. There are three ways to have an AI:
 
-**One key for everybody.** Good for a few testers, because they don't have to set up anything. Run this and paste a key from https://console.groq.com/keys. It isn't shown, and it isn't written into any file of the project:
+**One key for everybody.** Good for a few testers, because they don't have to set up anything. Run this and paste a key from https://console.groq.com/keys. You see a star for each character, and it isn't written into any file of the project:
 
 ```powershell
 docker compose run --rm keys ai-key /secrets
@@ -104,7 +104,7 @@ Before strangers use it, there are three things that no code can do for you:
 
 ## Backups
 
-One copy each day, kept for 14 days. Uploaded ZIP files are not in it, because they are deleted after the analysis anyway.
+One copy each day, kept for 14 days. Each one is opened again before it counts, and old ones are only deleted after a good new one. Uploaded ZIP files are not in it, because they are deleted after the analysis anyway.
 
 | Task | Command |
 |---|---|

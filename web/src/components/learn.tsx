@@ -27,7 +27,7 @@ export function Way({ stops }: { stops: string[] }) {
   return (
     <ol className="flex flex-wrap items-center gap-y-2">
       {stops.map((stop, index) => (
-        <li key={stop} className="flex items-center">
+        <li key={index} className="flex items-center">
           {index > 0 && (
             <span aria-hidden="true" className="px-2 text-soft">
               →

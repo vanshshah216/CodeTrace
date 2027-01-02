@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { AskMe } from "@/components/practise";
 import { useProject } from "@/components/project";
-import { Card, CoverageBar, codeLink, PageTitle, Waiting } from "@/components/ui";
+import { Card, CoverageBar, codeLink, LinkButton, PageTitle, Waiting } from "@/components/ui";
 import { useApi } from "@/lib/api";
 import { calendar } from "@/lib/days";
 import { count, day, skill } from "@/lib/text";
-import type { Covered, Progress } from "@/lib/types";
+import type { Course, Covered, Preparation, Progress } from "@/lib/types";
 
 function Rows({ items, name }: { items: Covered[]; name: (item: Covered) => React.ReactNode }) {
   const [all, setAll] = useState(false);
@@ -124,6 +124,87 @@ function Days({ days }: { days: Progress["days"] }) {
   );
 }
 
+function Share({ name, done, all, href, more }: { name: string; done: number; all: number; href: string; more?: string }) {
+  return (
+    <li className="border-t border-line py-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6">
+        <Link href={href} className="font-medium text-link underline-offset-3 hover:underline">
+          {name}
+        </Link>
+        <span className="text-sm text-soft tabular-nums">
+          {done} of {all}
+          {more}
+        </span>
+      </div>
+      <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-sunk">
+        <div className="h-full bg-good" style={{ width: `${(done / Math.max(1, all)) * 100}%` }} />
+      </div>
+    </li>
+  );
+}
+
+/** The course: what was learned, and what should be read again. */
+function Learned({ id }: { id: string }) {
+  const { data: course } = useApi<Course>(`/projects/${id}/course`);
+  const { data: preparation } = useApi<Preparation>(`/projects/${id}/prepare`);
+  if (!course) return null;
+  const { lessons, cards, weak, next } = course;
+  const asked = preparation?.categories.flatMap((category) => category.questions) ?? [];
+  const tests = course.chapters.filter((chapter) => chapter.test);
+  return (
+    <section className="mb-12">
+      <h2 className="mb-3 text-2xl">The course</h2>
+      <ul>
+        <Share name="Lessons finished" done={lessons.done} all={lessons.total} href={`/projects/${id}/learn`} />
+        <Share
+          name="Flashcards known"
+          done={cards.known}
+          all={cards.total}
+          href={`/projects/${id}/cards`}
+          more={cards.again ? `, ${cards.again} to repeat` : ""}
+        />
+        <Share
+          name="Chapter tests passed"
+          done={tests.filter((chapter) => chapter.result?.passed).length}
+          all={tests.length}
+          href={`/projects/${id}/learn`}
+        />
+        {asked.length > 0 && (
+          <Share
+            name="Interview questions that you can answer"
+            done={asked.filter((question) => question.ready).length}
+            all={asked.length}
+            href={`/projects/${id}/prepare`}
+          />
+        )}
+      </ul>
+      {weak.length > 0 && (
+        <div className="mt-5">
+          <h3 className="mb-1 text-lg">Worth reading again</h3>
+          <p className="mb-2 text-soft">In these lessons, some of your answers weren't right.</p>
+          <ul className="grid gap-1">
+            {weak.map((lesson) => (
+              <li key={lesson.id}>
+                <Link href={`/projects/${id}/learn/${lesson.id}`} className="text-link underline underline-offset-3">
+                  {lesson.title.replaceAll("`", "")}
+                </Link>{" "}
+                <span className="text-sm text-soft">
+                  {lesson.right} of {lesson.answered} right
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {next && (
+        <LinkButton className="mt-5" href={`/projects/${id}/learn/${next.id}`}>
+          Go on with the course
+        </LinkButton>
+      )}
+    </section>
+  );
+}
+
 export default function ProgressPage() {
   const { id } = useProject();
   const { data: progress, error, mutate } = useApi<Progress>(`/projects/${id}/progress?ahead=${-new Date().getTimezoneOffset()}`);
@@ -133,9 +214,12 @@ export default function ProgressPage() {
   return (
     <>
       <PageTitle title="Progress">
-        A question is defended when your last answer was right. It comes back after 1, 3, 7, 14 and 30 days, because knowledge that is
-        repeated with pauses stays.
+        What you have learned, and what you can already defend. Cards and questions come back after 1, 3, 7, 14 and 30 days, because
+        knowledge that is repeated with pauses stays.
       </PageTitle>
+      <Learned id={id} />
+      <h2 className="text-2xl">Questions about your code</h2>
+      <p className="mt-1 mb-4 text-soft">A question is defended when your last answer was right.</p>
       <Card className="mb-10">
         <p className="font-display text-3xl font-semibold">
           {total.defended} of {total.total} questions defended

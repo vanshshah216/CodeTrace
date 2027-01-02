@@ -8,13 +8,16 @@ import {
   FileText,
   Gauge,
   GraduationCap,
+  Layers,
   LoaderCircle,
+  MessagesSquare,
   Mic,
   Network,
   PanelLeft,
   Route as RouteIcon,
   Scale,
   Swords,
+  Timer,
   Trash2,
   Waypoints,
   X,
@@ -39,36 +42,34 @@ export function useProject(): Ready {
 
 const PLACES = [
   {
-    name: "Understand",
-    items: [
-      ["", "Overview", Waypoints],
-      ["/explained", "Whole project", BookText],
-      ["/requests", "Requests", RouteIcon],
-      ["/code", "Code", Code],
-    ],
-  },
-  {
     name: "Learn",
     items: [
-      ["/learn", "Lessons", GraduationCap],
-      ["/design", "System design", Network],
-      ["/technologies", "Technologies", BookOpen],
-    ],
-  },
-  {
-    name: "Practise",
-    items: [
-      ["/practice", "Practice", Swords],
+      ["", "Overview", Waypoints],
+      ["/learn", "Course", GraduationCap],
+      ["/cards", "Flashcards", Layers],
       ["/progress", "Progress", Gauge],
       ["/plan", "Plan", CalendarDays],
     ],
   },
   {
-    name: "Defend",
+    name: "Interview",
     items: [
+      ["/prepare", "Preparation", MessagesSquare],
+      ["/practice", "Practice", Swords],
       ["/introduction", "Introduction", Mic],
       ["/decisions", "Decisions", Scale],
       ["/resume", "Resume check", FileText],
+      ["/revision", "Last-minute revision", Timer],
+    ],
+  },
+  {
+    name: "Look it up",
+    items: [
+      ["/explained", "Whole project", BookText],
+      ["/requests", "Requests", RouteIcon],
+      ["/code", "Code", Code],
+      ["/design", "System design", Network],
+      ["/technologies", "Technologies", BookOpen],
     ],
   },
 ] as const;
@@ -112,7 +113,8 @@ export function ProjectShell({ id, children }: { id: string; children: ReactNode
     mutate,
   } = useApi<Project>(`/projects/${id}`, { refreshInterval: (found) => (found && !["ready", "failed"].includes(found.state) ? 1200 : 0) });
   const [open, setOpen] = useState(false);
-  const wide = usePathname().endsWith("/code");
+  const path = usePathname();
+  const width = path.endsWith("/code") ? "max-w-[100rem]" : path.includes("/learn/") ? "max-w-6xl" : "max-w-5xl";
   useEffect(() => {
     if (project) document.title = `${project.name} · CodeTrace`;
   }, [project]);
@@ -161,7 +163,7 @@ export function ProjectShell({ id, children }: { id: string; children: ReactNode
           <SideMenu id={id} close={() => setOpen(false)} />
         </aside>
         <main id="main" className="min-w-0 px-4 py-8 sm:px-8 lg:px-10">
-          <div className={`mx-auto ${wide ? "max-w-[100rem]" : "max-w-5xl"}`}>{children}</div>
+          <div className={`mx-auto ${width}`}>{children}</div>
         </main>
       </div>
     </Current.Provider>

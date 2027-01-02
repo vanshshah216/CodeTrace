@@ -1,4 +1,4 @@
-import type { Mode, Overview, Route, State, Task } from "./types.ts";
+import type { Mock, Mode, Overview, Route, State, Task } from "./types.ts";
 
 /** `backend/controllers/order.js::create` → name `create`, file `order.js`. */
 export function split(id: string): { path: string; name: string; file: string } {
@@ -99,13 +99,28 @@ export const skill = (name: string) => SKILLS[name]?.name ?? name;
 export const MODES: Record<Mode, { name: string; about: string; count: number }> = {
   quiz: { name: "Quiz", about: "Choose, or put steps in order. Checked at once.", count: 10 },
   open: { name: "Explain your code", about: "Explain pages, requests, changes and decisions in your own words.", count: 3 },
-  interview: { name: "Mock interview", about: "Introduction, code, decisions and design. Feedback comes at the end.", count: 5 },
+  interview: { name: "Real conditions", about: "A bit of everything, with a clock. Feedback comes only at the end.", count: 5 },
   weak: { name: "Weak and due", about: "Questions that you got wrong, or that are due again.", count: 10 },
   technology: { name: "Technologies", about: "How the tools in your project work, and what they cost.", count: 4 },
   ideas: { name: "Ideas", about: "The ideas behind your project, explained in your own words.", count: 3 },
   design: { name: "System design", about: "What happens with a million users, and what you would change.", count: 2 },
   introduction: { name: "Introduction", about: "Tell me about this project.", count: 1 },
+  "mock-basic": {
+    name: "Project discussion",
+    about: "What you built, what it is made of, and why. How most interviews begin.",
+    count: 4,
+  },
+  "mock-technical": {
+    name: "Technical interview",
+    about: "Requests, pages, tools and a first design question, from easy to hard.",
+    count: 5,
+  },
+  "mock-deep": { name: "Deep dive", about: "Single functions, what breaks when they change, and the ideas behind them.", count: 5 },
+  "mock-scenario": { name: "What if …", about: "A check is missing, a million users come, a part fails. What happens then?", count: 4 },
 };
+export const MOCKS: Mock[] = ["mock-basic", "mock-technical", "mock-deep", "mock-scenario"];
+/** These end with a summary. */
+export const isInterview = (mode?: Mode) => mode === "interview" || MOCKS.some((mock) => mock === mode);
 
 export function task({ kind, count: number }: Task): { text: string; mode?: Mode; count: number } {
   switch (kind) {
@@ -152,3 +167,34 @@ export function pieces(text: string): { code: boolean; text: string }[] {
     .map((part, index) => ({ code: index % 2 === 1, text: part }))
     .filter((part) => part.text);
 }
+
+export type Piece = { kind: "plain" | "code" | "italic"; text: string } | { kind: "bold"; inside: Piece[] };
+
+/** "So" becomes “so”. In code between backticks, nothing changes. */
+export const curly = (text: string) =>
+  text
+    .split("`")
+    .map((part, index) => (index % 2 ? part : part.replace(/(^|[\s([–—*])"(?=\S|$)/g, "$1“").replaceAll('"', "”")))
+    .join("`");
+
+/** Texts of the course also use **bold** and *italic*. In code between backticks, a star stays a star. */
+export function marks(raw: string): Piece[] {
+  const text = curly(raw);
+  const found: Piece[] = [];
+  let from = 0;
+  for (const match of text.matchAll(/`([^`]+)`|\*\*(\S(?:.*?\S)?)\*\*|\*([^\s*](?:[^*`]*[^\s*`])?)\*/g)) {
+    if (match.index > from) found.push({ kind: "plain", text: text.slice(from, match.index) });
+    const [whole, code, bold, italic] = match;
+    if (bold) found.push({ kind: "bold", inside: marks(bold) });
+    else found.push(code ? { kind: "code", text: code } : { kind: "italic", text: italic ?? "" });
+    from = match.index + whole.length;
+  }
+  if (from < text.length) found.push({ kind: "plain", text: text.slice(from) });
+  return found;
+}
+
+export const LEVELS = ["", "Beginner", "Intermediate", "Advanced"];
+
+/** 95 → "1:35 minutes" */
+export const spoken = (seconds: number) =>
+  seconds < 60 ? `${seconds} seconds` : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")} minutes`;

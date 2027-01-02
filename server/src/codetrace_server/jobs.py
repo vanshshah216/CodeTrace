@@ -14,7 +14,7 @@ from .errors import Problem
 
 BORROWED = timedelta(seconds=60)
 TRIES = 3
-QUEUES = {"download": "online", "analyze": "offline", "grade": "online", "explain": "online"}
+QUEUES = {"download": "online", "analyze": "offline", "grade": "online", "explain": "online", "tutor": "online", "better": "online"}
 
 
 def add(db: Session, kind: str, user_id: uuid.UUID, project_id: uuid.UUID, about: uuid.UUID | None = None) -> None:

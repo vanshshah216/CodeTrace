@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from .api import accounts, ideas, practice, preparation, projects
+from .api import accounts, course, ideas, practice, preparation, projects, summary
 from .config import LIMITS, settings
 from .errors import Problem
 from .logs import place
@@ -86,7 +86,7 @@ def failure(status: int, text: str) -> JSONResponse:
 
 def create_app() -> FastAPI:
     app = FastAPI(title="CodeTrace", docs_url=None, redoc_url=None, openapi_url=None)
-    for part in (accounts, projects, practice, preparation, ideas):
+    for part in (accounts, projects, course, practice, summary, preparation, ideas):
         app.include_router(part.router, prefix="/api")
 
     @app.exception_handler(Problem)

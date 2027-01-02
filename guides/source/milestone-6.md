@@ -10,7 +10,7 @@
 
 **How to use this guide.** Read sections 1 to 3 first. `docs/08-operations.md` is the short version with all commands. Section 11 has questions an interviewer may ask you.
 
-Files that start with `root/` are in the main folder of the project. Line numbers are those of the code on 31 December 2026.
+Files that start with `root/` are in the main folder of the project. Line numbers are those of the code on 2 January 2027.
 
 CONTENTS
 
@@ -108,6 +108,8 @@ One copy each day, kept for 14 days. The script first writes a file with the end
 
 The first try had proved nothing. The test accounts had been refused by the database, so there was nothing to lose and nothing to bring back. It only showed because the rows were counted before *and* after.
 
+**A backup that nobody looks at is only a hope as well.** The first version made its copy before the database was ready, on 30 and 31 December 2026. Both files were empty, and nobody noticed for three days. Now each copy is opened again before it counts, a failed one is tried again after five minutes, and without a good copy from the last 26 hours the container is called unhealthy.
+
 The copies are on the same computer. On a real server they must also be somewhere else, and the operations document says how.
 
 ## 7. Watching it
@@ -145,10 +147,10 @@ It runs only on GitHub, and nothing was uploaded there. So the file itself was o
 | Attack | Result |
 |---|---|
 | Every private address is called without a login, and with the login of another person | Closed |
-| 1,970 requests with hostile values, bodies and addresses | One weakness |
+| 2,971 requests with hostile values, bodies and addresses | One weakness |
 | The logins of the three parts are used directly in the database | Each one reaches only its own work |
 | Five links that should lead to a foreign page after the login | Nobody leaves the website |
-| 44 protections are removed one at a time | The tests notice each one |
+| 57 protections are removed one at a time | The tests notice each one |
 | 34 checks from inside the running containers | All as intended |
 | Twelve wrong passwords, each with another made-up address | Refused from the eleventh on |
 | A worker is killed in the middle of an import | The import is finished by the next one |

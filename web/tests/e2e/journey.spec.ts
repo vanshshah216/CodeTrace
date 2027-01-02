@@ -129,14 +129,14 @@ test("each line of code in plain words", async () => {
   await expect(sentences.first()).toBeVisible();
   await code.locator("p").getByRole("link").first().click();
   await page.waitForURL(/\/learn\/[a-z-]+$/);
-  await expect(page.getByRole("heading", { name: "In your project" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Flashcards" })).toBeVisible();
 });
 
 test("learn the ideas behind the project", async () => {
-  await open("Lessons");
-  await heading("Learn");
-  await expect(page.getByText("In your project", { exact: true }).first()).toBeVisible();
-  await look(page, "10b-lessons");
+  await open("Course");
+  await heading("Your course");
+  await expect(page.getByRole("heading", { level: 2, name: "The fundamentals" })).toBeVisible();
+  await look(page, "10b-course");
   const search = page.getByRole("searchbox", { name: "Search lessons and words" });
   await search.fill("cookie");
   await expect(page.getByRole("heading", { name: "Words" })).toBeVisible();
@@ -144,10 +144,9 @@ test("learn the ideas behind the project", async () => {
   await search.fill("nothing-like-this");
   await expect(page.getByText("Nothing here explains")).toBeVisible();
   await search.fill("");
+  await search.fill("designing an API");
   await page.getByRole("link", { name: /^REST: designing an API/ }).click();
   await heading("REST: designing an API");
-  await page.getByText("Points of a good answer").first().click();
-  await expect(page.locator("details[open] li").first()).toBeVisible();
   await look(page, "10c-lesson");
   await page.getByRole("button", { name: "Ask me about this" }).click();
   await page.waitForURL("**/practice/*");

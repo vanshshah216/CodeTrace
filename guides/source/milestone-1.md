@@ -10,7 +10,7 @@ Milestone 2 uses this map to write questions with proven answers. Milestone 3 wi
 
 **How to use this guide.** Read sections 1 to 3 first for the whole picture. Then read sections 4 to 10 with the code open beside you: each one explains one step. Section 12 has the design questions an interviewer is likely to ask. Section 13 lists every function.
 
-Code places look like this: [[web.py:Web.connect]]. That means the file `web.py`, line {{line web.py Web.connect}}, inside `analyzer/src/codetrace/`. Line numbers are those of the code after the security check on 24 December 2026.
+Code places look like this: [[web.py:Web.connect]]. That means the file `web.py`, line {{line web.py Web.connect}}, inside `analyzer/src/codetrace/`. Line numbers are those of the code on 2 January 2027.
 
 CONTENTS
 

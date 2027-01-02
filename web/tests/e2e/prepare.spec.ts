@@ -43,7 +43,7 @@ test.afterAll(async () => {
 
 test("a mock interview gives feedback only at the end", async () => {
   await page.goto(`/projects/${project}/practice`);
-  await page.getByRole("button", { name: /^Start, 5/ }).click();
+  await page.getByRole("button", { name: /^Start, .* Real conditions$/ }).click();
   await page.waitForURL("**/practice/*");
   await heading(/Tell me about this project/);
   const over = page.getByRole("heading", { level: 1, name: /hold in an interview|The interview is over/ });

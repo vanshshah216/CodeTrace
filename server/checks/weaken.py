@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).parent.parent
-ACCOUNTS, RIGHTS, PROJECTS, PRACTICE = (f"tests/test_{name}.py" for name in ("accounts", "rights", "projects", "practice"))
+ACCOUNTS, RIGHTS, PROJECTS, PRACTICE, COURSE, MOCK = (f"tests/test_{name}.py" for name in ("accounts", "rights", "projects", "practice", "course", "mock"))
 WEAKNESSES = [
     ("one person uses up the AI of everybody", "api/practice.py", "limits.DAY) > settings().included_each", "limits.DAY) > 10**9", "tests/test_included.py"),
     ("no limit for the AI of everybody", "api/practice.py", "limits.DAY) > settings().included_a_day", "limits.DAY) > 10**9", "tests/test_included.py"),
@@ -61,6 +61,19 @@ WEAKNESSES = [
     ("offline worker sees all jobs", "setup.py", "using (queue = 'offline') with check (queue = 'offline')", "using (true) with check (true)", RIGHTS),
     ("offline worker changes finished projects", "setup.py", "using (state in ('waiting', 'analyzing')) with check (true)", "using (true) with check (true)", RIGHTS),
     ("API reads sealed keys", "setup.py", "grant select (user_id, service, created), insert, delete on ai_keys", "grant select, insert, delete on ai_keys", RIGHTS),
+    ("solution of a lesson before the answer", "api/course.py", 'if k not in ("answer", "reasons", "evidence")}', "if k}", COURSE),
+    ("a test question answered twice", "api/course.py", 'if check.key in test.given["answers"]:', "if False:", COURSE),
+    ("a question that isn't in the test", "api/course.py", 'if not test or check.key not in test.given["keys"]:', "if not test:", COURSE),
+    ("any text as a card", "api/course.py", 'if lesson not in course.lessons or not any(c["key"] == card.key for c in course.content(lesson)["cards"]):', "if False:", COURSE),
+    ("any text as an interview question", "api/course.py", "    if question not in Preparation(course).questions:\n        raise NotFound\n", "", COURSE),
+    ("the tutor sends without permission", "api/course.py", "        whose = ai_of(db, me, project)\n", "        whose = \"own\"\n", COURSE),
+    ("any number of questions to the tutor", "api/course.py", "TALKS_A_DAY, limits.DAY", "10**9, limits.DAY", COURSE),
+    ("any number of saved talks", "api/course.py", ">= MOST_TALKS:", ">= 10**9:", COURSE),
+    ("the code for the AI stays in the talk", "worker.py", "served_by=service, material=None", "served_by=service", COURSE),
+    ("the code stays after a failure", "worker.py", 'state="failed", error=text, material=None', 'state="failed", error=text', COURSE),
+    ("the better answer before one's own", "api/practice.py", 'if answer.state != "done" or question.form != "open" or not (answer.given or {}).get("text"):', "if False:", MOCK),
+    ("online worker reads what was learned", "setup.py", "grant select on talks to codetrace_online;", "grant select on talks, marks to codetrace_online;", RIGHTS),
+    ("API rewrites what the tutor said", "setup.py", "grant select, insert, delete on talks to codetrace_api;", "grant select, insert, update, delete on talks to codetrace_api;", RIGHTS),
 ]
 
 

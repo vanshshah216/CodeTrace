@@ -282,6 +282,10 @@ def test_decision_log(ada, shop):
     ada("PUT", f"/projects/{shop}/decisions", 200, json=entry)
     ada("PUT", f"/projects/{shop}/decisions", 200, json={**entry, "drawback": "No checks"})
     assert [d["drawback"] for d in ada("GET", f"/projects/{shop}/decisions", 200)] == ["No checks"]
+    # A lesson asks only for the reason. The rest must not disappear.
+    ada("PUT", f"/projects/{shop}/decisions", 200, json={"topic": entry["topic"], "reason": "It is small."})
+    (found,) = ada("GET", f"/projects/{shop}/decisions", 200)
+    assert (found["reason"], found["option"], found["drawback"]) == ("It is small.", "Fastify", "No checks")
     ada("PUT", f"/projects/{shop}/decisions", 200, json={"topic": entry["topic"]})
     assert ada("GET", f"/projects/{shop}/decisions", 200) == []
 

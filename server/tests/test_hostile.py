@@ -46,7 +46,7 @@ def target(app, ada, shop, monkeypatch):
     monkeypatch.setattr(limits, "limit", lambda *_, **__: None)  # otherwise nearly everything would only meet the limit
     practice = ada("POST", f"/projects/{shop}/practices", 201, json={"mode": "quiz", "count": 1})["id"]
     item = ada("GET", f"/practices/{practice}", 200)["answers"][0]
-    numbers = {"project_id": shop, "practice_id": practice, "answer_id": item["id"], "question_id": item["question_id"], "name": "React"}
+    numbers = {"project_id": shop, "practice_id": practice, "answer_id": item["id"], "question_id": item["question_id"], "name": "React", "lesson": "http", "chapter": "basics", "question": "tell-me"}
     return ada, [a for a in addresses(app) if " ".join(a) not in STAYS], lambda path: re.sub(r"{(\w+)}", lambda m: str(numbers[m[1]]), path)
 
 

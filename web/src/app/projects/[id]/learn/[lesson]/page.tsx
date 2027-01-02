@@ -1,104 +1,113 @@
 "use client";
 
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useLessons, Way } from "@/components/learn";
+import { useEffect, useState } from "react";
+import { Blocks, Prose } from "@/components/blocks";
+import { Deck } from "@/components/cards";
+import { Question } from "@/components/check";
+import { useLessons } from "@/components/learn";
 import { AskMe } from "@/components/practise";
 import { useProject } from "@/components/project";
-import { Card, Evidence, LinkButton, Outside, PageTitle, Rich, Waiting } from "@/components/ui";
-import { arrange } from "@/lib/learn";
-import type { Learned, Lesson } from "@/lib/types";
+import { Tutor } from "@/components/tutor";
+import { Button, LinkButton, Notice, Outside, PageTitle, Waiting } from "@/components/ui";
+import { api, message, useApi } from "@/lib/api";
+import { count, LEVELS } from "@/lib/text";
+import type { LessonPage, Standing } from "@/lib/types";
 
-function InProject({ learned, project }: { learned?: Learned; project: string }) {
+/** The three things that make up a lesson, and which of them are done. */
+function Stages({ standing }: { standing: Standing }) {
+  const stages = [
+    ["#read", "Read", standing.read, ""],
+    ["#cards", "Flashcards", standing.cards[0] === standing.cards[1], `${standing.cards[0]} of ${standing.cards[1]}`],
+    ["#questions", "Questions", standing.checks[0] === standing.checks[1], `${standing.checks[0]} of ${standing.checks[1]}`],
+  ] as const;
   return (
-    <Card className={learned?.state === "found" ? "border-ink" : ""}>
-      <h2 className="mb-2 text-xl">{learned?.state === "next" ? "Good to know next" : "In your project"}</h2>
-      {learned ? (
-        <div className="grid gap-3">
-          {learned.text.map((sentence) => (
-            <p key={sentence}>
-              <Rich text={sentence} />
-            </p>
-          ))}
-          <Evidence places={learned.evidence} project={project} />
-        </div>
-      ) : (
-        <p className="text-soft">Nothing was found in your code that uses this. It can still come up in an interview.</p>
-      )}
-    </Card>
-  );
-}
-
-function Questions({ lesson, learned, project }: { lesson: Lesson; learned?: Learned; project: string }) {
-  return (
-    <section>
-      <h2 className="mb-1.5 text-2xl">Can you explain it?</h2>
-      <p className="mb-5 max-w-2xl text-soft">Say the answer aloud first. Then open the points and compare.</p>
-      <ul className="grid gap-4">
-        {lesson.ask.map((question) => (
-          <li key={question.prompt}>
-            <p className="font-medium">
-              <Rich text={question.prompt} />
-            </p>
-            <details>
-              <summary className="inline-flex min-h-10 items-center text-link underline-offset-3 hover:underline">
-                Points of a good answer
-              </summary>
-              <ul className="mt-1 list-disc pl-5">
-                {question.points.map((point) => (
-                  <li key={point}>
-                    <Rich text={point} />
-                  </li>
-                ))}
-              </ul>
-            </details>
+    <nav aria-label="Parts of this lesson" className="mb-9 border-y border-line">
+      <ol className="flex flex-wrap gap-x-7">
+        {stages.map(([place, name, done, text]) => (
+          <li key={place}>
+            <a href={place} className="flex min-h-11 items-center gap-2 underline-offset-3 hover:underline">
+              <span
+                aria-hidden="true"
+                className={`grid size-5 place-items-center rounded-full border ${done ? "border-good bg-good text-card" : "border-soft/50"}`}
+              >
+                {done && <Check className="size-3.5" />}
+              </span>
+              {name}
+              <span className="text-sm text-soft tabular-nums">{done ? "done" : text}</span>
+            </a>
           </li>
         ))}
-      </ul>
-      {learned && (
-        <div className="mt-5">
-          <AskMe project={project} wishes={[{ text: "Ask me about this", wish: { mode: "ideas", count: 2, about: lesson.title } }]} />
-        </div>
-      )}
-    </section>
-  );
-}
-
-function Neighbours({ before, after, project }: { before?: Lesson; after?: Lesson; project: string }) {
-  return (
-    <nav aria-label="More lessons" className="flex flex-wrap justify-between gap-x-8 gap-y-3 border-t border-line pt-5">
-      {(
-        [
-          [before, "Before"],
-          [after, "Next"],
-        ] as const
-      ).map(
-        ([lesson, name]) =>
-          lesson && (
-            <Link
-              key={name}
-              href={`/projects/${project}/learn/${lesson.id}`}
-              className={`group block ${name === "Next" ? "ml-auto text-right" : ""}`}
-            >
-              <span className="block text-sm text-soft">{name}</span>
-              <span className="font-medium text-link underline-offset-3 group-hover:underline">{lesson.title}</span>
-            </Link>
-          ),
-      )}
+      </ol>
     </nav>
   );
 }
 
-export default function LessonPage() {
+/** What is left, or where it goes on. Somebody who struggles is sent back to the text, and not forward. */
+function Finish({ lesson, project }: { lesson: LessonPage; project: string }) {
+  const { standing, after, chapter } = lesson;
+  const over = !after || after.chapter !== chapter.id; // the chapter ends here
+  const next =
+    over && chapter.test
+      ? { href: `/projects/${project}/tests/${chapter.id}`, text: "Take the chapter test" }
+      : after
+        ? { href: `/projects/${project}/learn/${after.id}`, text: "Next lesson" }
+        : { href: `/projects/${project}/learn`, text: "Back to the course" };
+  const left = [
+    !standing.read && "read the text to the end",
+    standing.cards[0] < standing.cards[1] && `turn ${count(standing.cards[1] - standing.cards[0], "more card")}`,
+    standing.checks[0] < standing.checks[1] && `answer ${count(standing.checks[1] - standing.checks[0], "more question")}`,
+  ].filter(Boolean);
+  if (standing.state === "again")
+    return (
+      <Notice tone="warn">
+        <p className="text-lg font-semibold">Read this lesson once more</p>
+        <p className="mt-1">
+          {standing.right} of {count(standing.answered, "answer")} about it {standing.answered === 1 ? "was" : "were"} right. That happens
+          to everybody with new topics. Ask the tutor about the part that is still unclear, then try the questions again.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Button look="main" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
+            Back to the text
+          </Button>
+          <LinkButton look="quiet" href={next.href}>
+            Go on anyway
+          </LinkButton>
+        </div>
+      </Notice>
+    );
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4 rounded-box border border-line bg-card p-5">
+      <div>
+        <p className="text-lg font-semibold">{standing.state === "done" ? "You have finished this lesson" : "Not finished yet"}</p>
+        <p className="text-soft">{standing.state === "done" ? "The cards come back tomorrow." : `Still to do: ${left.join(", ")}.`}</p>
+      </div>
+      <LinkButton look={standing.state === "done" ? "main" : "plain"} href={next.href}>
+        {next.text} <ArrowRight className="size-4" aria-hidden />
+      </LinkButton>
+    </div>
+  );
+}
+
+function Lesson({ name }: { name: string }) {
   const { id, overview } = useProject();
-  const { lesson: wanted } = useParams<{ lesson: string }>();
-  const { data, error, mutate } = useLessons();
-  if (!data) return <Waiting error={error} retry={() => mutate()} />;
-  const { groups, rest } = arrange(data, overview.learn?.ideas ?? []);
-  const order = [...groups.flatMap((group) => group.rows), ...rest];
-  const place = order.findIndex((row) => row.lesson.id === wanted);
-  const row = order[place];
-  if (!row) {
+  const {
+    data: lesson,
+    error,
+    mutate,
+  } = useApi<LessonPage>(`/projects/${id}/course/${encodeURIComponent(name)}`, { revalidateOnFocus: false, revalidateOnReconnect: false });
+  const { data: general } = useLessons();
+  const [problem, setProblem] = useState("");
+  const there = lesson?.id === name;
+
+  // So that the course can go on here the next time.
+  useEffect(() => {
+    if (there) api("PUT", `/projects/${id}/course/${encodeURIComponent(name)}`, { done: false }).catch(() => {});
+  }, [there, id, name]);
+
+  if (error?.status === 404)
     return (
       <PageTitle title="This lesson doesn't exist">
         <div className="mt-5">
@@ -106,106 +115,125 @@ export default function LessonPage() {
         </div>
       </PageTitle>
     );
+  if (!lesson) return <Waiting error={error} retry={() => mutate()} />;
+
+  async function read() {
+    setProblem("");
+    try {
+      const standing = await api<Standing>("PUT", `/projects/${id}/course/${encodeURIComponent(name)}`, { done: true });
+      await mutate((old) => old && { ...old, standing }, { revalidate: false });
+    } catch (fault) {
+      setProblem(message(fault));
+    }
   }
-  const { lesson, learned } = row;
+  const refresh = () => mutate();
+  const { standing, chapter } = lesson;
+  const place = chapter.lessons.indexOf(lesson.id);
+  const idea = general?.ideas.find((one) => one.id === lesson.id);
+  const asked = overview.learn?.ideas.some((one) => one.id === lesson.id);
   return (
-    <article className="max-w-3xl">
-      <p className="mb-2 text-sm text-soft">
-        <Link href={`/projects/${id}/learn`} className="text-link underline underline-offset-3">
-          Lessons
-        </Link>
-        {" / "}
-        {data.groups.find((group) => group.id === lesson.group)?.title}
-      </p>
-      <PageTitle title={lesson.title}>
-        <p className="text-lg text-ink">
-          <Rich text={lesson.gist} />
+    <div className="grid grid-cols-1 gap-x-12 xl:grid-cols-[minmax(0,1fr)_21.5rem]">
+      <article className="mx-auto w-full max-w-[44rem] min-w-0 pb-16 xl:pb-0">
+        <p className="mb-2 text-sm text-soft">
+          <Link href={`/projects/${id}/learn`} className="text-link underline underline-offset-3">
+            {chapter.title}
+          </Link>
+          , lesson {place + 1} of {chapter.lessons.length}, about {lesson.minutes} minutes
         </p>
-      </PageTitle>
-      <div className="grid gap-10 *:min-w-0">
-        <div className="grid gap-3">
-          {lesson.text.map((text) => (
-            <p key={text}>
-              <Rich text={text} />
-            </p>
-          ))}
+        <PageTitle title={lesson.title.replaceAll("`", "")}>
+          <p className="text-lg text-ink">
+            <Prose text={lesson.gist} />
+          </p>
+        </PageTitle>
+        <Stages standing={standing} />
+
+        <div id="read">
+          <Blocks blocks={lesson.blocks} project={id} refresh={refresh} />
         </div>
-        <InProject learned={learned} project={id} />
-        <section>
-          <h2 className="mb-4 text-2xl">How it works, step by step</h2>
-          {lesson.flow && (
-            <div className="mb-5">
-              <Way stops={lesson.flow} />
-            </div>
+
+        <section id="cards" className="mt-14 border-t border-line pt-9">
+          <h2 className="text-2xl">Flashcards</h2>
+          {standing.read ? (
+            <>
+              <p className="mt-1.5 mb-5 text-soft">
+                The most important points of this lesson. Be honest: a card that you didn't know comes back sooner.
+              </p>
+              <Deck cards={lesson.cards} project={id} turned={refresh} />
+            </>
+          ) : (
+            <>
+              <p className="mt-1.5 mb-4 text-soft">
+                {count(lesson.cards.length, "card")} about what you have just read. They show what stayed in your memory, and what didn't.
+              </p>
+              <Button look="main" onClick={read}>
+                I've read the lesson, show me the cards
+              </Button>
+              {problem && (
+                <Notice tone="bad" className="mt-3">
+                  {problem}
+                </Notice>
+              )}
+            </>
           )}
-          <ol className="grid gap-3">
-            {lesson.steps.map((step, index) => (
-              <li key={step} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3">
-                <span aria-hidden="true" className="grid size-7 place-items-center rounded-full bg-sunk text-sm font-medium">
-                  {index + 1}
-                </span>
-                <p className="pt-0.5">
-                  <Rich text={step} />
-                </p>
+        </section>
+
+        <section id="questions" className="mt-14 border-t border-line pt-9">
+          <h2 className="text-2xl">Check your understanding</h2>
+          <p className="mt-1.5 mb-7 text-soft">Every answer is explained, the wrong ones too.</p>
+          <ol className="grid grid-cols-1 gap-10">
+            {lesson.checks.map((check) => (
+              <li key={check.key}>
+                <p className="mb-1 text-sm text-soft">{LEVELS[check.level]}</p>
+                <Question check={check} project={id} answered={refresh} />
               </li>
             ))}
           </ol>
-          {lesson.code && (
-            <figure className="mt-6">
-              <figcaption className="mb-1.5 text-sm text-soft">A small example, not from your project</figcaption>
-              <pre
-                // biome-ignore lint/a11y/noNoninteractiveTabindex: long lines must be scrollable with the keyboard
-                tabIndex={0}
-                className="overflow-x-auto rounded-box border border-line bg-card p-4 text-[0.8125rem] leading-6"
-              >
-                <code>{lesson.code}</code>
-              </pre>
-            </figure>
+        </section>
+
+        {asked && (
+          <section className="mt-12">
+            <h2 className="mb-1.5 text-xl">Can you explain it yourself?</h2>
+            <p className="mb-4 text-soft">Answer in writing, as you would in an interview. You see afterwards which points were missing.</p>
+            <AskMe
+              project={id}
+              wishes={[{ text: "Ask me about this", wish: { mode: "ideas", count: 2, about: idea?.title ?? lesson.title } }]}
+            />
+          </section>
+        )}
+
+        <div className="mt-12">
+          <Finish lesson={lesson} project={id} />
+        </div>
+        <nav aria-label="More lessons" className="mt-8 flex flex-wrap justify-between gap-x-8 gap-y-4">
+          {lesson.before && (
+            <Link href={`/projects/${id}/learn/${lesson.before.id}`} className="group inline-flex items-center gap-2">
+              <ArrowLeft className="size-4 text-soft" aria-hidden />
+              <span className="text-link underline-offset-3 group-hover:underline">
+                <Prose text={lesson.before.title} />
+              </span>
+            </Link>
           )}
-        </section>
-        <dl className="grid gap-6 sm:grid-cols-2">
-          <div>
-            <dt className="text-lg font-semibold">When you need it</dt>
-            <dd className="mt-1">
-              <Rich text={lesson.when} />
-            </dd>
-          </div>
-          <div>
-            <dt className="text-lg font-semibold">What it costs</dt>
-            <dd className="mt-1">
-              <Rich text={lesson.cost} />
-            </dd>
-          </div>
-        </dl>
-        <section>
-          <h2 className="mb-2 text-xl">Common mistakes</h2>
-          <ul className="grid list-disc gap-1.5 pl-5">
-            {lesson.mistakes.map((mistake) => (
-              <li key={mistake}>
-                <Rich text={mistake} />
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section>
-          <h2 className="mb-2 text-xl">Words you should know</h2>
-          <dl>
-            {Object.entries(lesson.words).map(([word, meaning]) => (
-              <div key={word} className="grid gap-x-6 border-b border-line py-2 last:border-0 sm:grid-cols-[11rem_minmax(0,1fr)]">
-                <dt className="font-medium">{word}</dt>
-                <dd>
-                  <Rich text={meaning} />
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-        <Questions lesson={lesson} learned={learned} project={id} />
-        <p>
-          To read more: <Outside href={lesson.docs.url}>{lesson.docs.title}</Outside>
-        </p>
-        <Neighbours before={order[place - 1]?.lesson} after={order[place + 1]?.lesson} project={id} />
-      </div>
-    </article>
+          {lesson.after && (
+            <Link href={`/projects/${id}/learn/${lesson.after.id}`} className="group ml-auto inline-flex items-center gap-2 text-right">
+              <span className="text-link underline-offset-3 group-hover:underline">
+                <Prose text={lesson.after.title} />
+              </span>
+              <ArrowRight className="size-4 text-soft" aria-hidden />
+            </Link>
+          )}
+        </nav>
+        {idea && (
+          <p className="mt-8 text-sm text-soft">
+            To read more: <Outside href={idea.docs.url}>{idea.docs.title}</Outside>
+          </p>
+        )}
+      </article>
+      <Tutor lesson={lesson} project={id} />
+    </div>
   );
+}
+
+export default function LessonRoom() {
+  const { lesson } = useParams<{ lesson: string }>();
+  return <Lesson key={lesson} name={lesson} />;
 }

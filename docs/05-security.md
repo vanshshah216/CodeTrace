@@ -137,12 +137,37 @@ Checked on 29 December 2026, after Milestones 4 to 6. Now strangers can reach Co
 | A copy of the database | Passwords, logins and recovery codes in it are only hashes, and AI keys are sealed. Names, code without secrets, and answers can be read. End all logins: `docker compose exec db psql -U postgres -d codetrace -c "delete from logins"`, and tell the people |
 | The volume `secrets` | Run `sh deploy/new-secrets.sh`. It makes everything new, logs everybody out and deletes the saved AI keys. Tell the people to delete their old AI key at the service |
 
+## The course, the tutor and the preparation
+
+Checked on 2 January 2027, after Milestone 8.
+
+| Check | Result |
+|---|---|
+| All 53 addresses are called without a login, and with the login of another person | Closed |
+| 2,971 requests with hostile values, bodies and addresses | A clear answer to each one |
+| 57 protections are removed one at a time, 13 of them new | All 57 are noticed |
+| 2,980 damaged files, 37 damaged projects, 1,085 damaged ZIP files and 36 pieces of code made to run forever | Nothing got through |
+| The containers from the inside, with `sh deploy/check.sh` | All as intended |
+
+| What is new | What protects it |
+|---|---|
+| A README, documents and example settings are read | They are shown as quotes, without links and secrets. They decide nothing. Word and PowerPoint files are ZIPs inside, so each of their parts may have 3 MB at most |
+| The tutor sends a lesson and its code to an AI | Only if it is allowed for this project. The worker with internet can't read the files or the marks. It gets the prepared material and deletes it after the answer, also after a failure |
+| Free questions could use everything up | 150 a day for each person, 500 saved ones for each project, and the limits for the AI |
+| Every card and question saves a row | A key that the course doesn't have is refused |
+| Solutions of questions | They stay on the server until the question is answered. In a test, each one counts once |
+
+| # | Weakness | What could happen | Fix |
+|---|---|---|---|
+| 9 | A variable whose type has its own name, such as `x: x = 1`, sent the analyzer in circles | Such a project could not be imported. Nothing leaked | It stops when it meets a name again |
+| 10 | The automatic backup saved an empty file when the database wasn't ready | The copies of 30 and 31 December 2026 were worthless, and nobody was told | Each copy is opened again before it counts. The container is "unhealthy" without a good one |
+
 ## What stays open
 
 | Risk | Why it is open |
 |---|---|
 | A secret without a telling name or form is sent to an AI | It looks like any other text. You can read the exact text before you agree |
-| Text in a project gives orders to the AI | It is marked as material, and comments are not sent. Names and lines in explanations are checked, and so are quotes from answers. Wrong sentences that use real names can still pass |
+| Text in a project gives orders to the AI | It is marked as material, and comments are not sent. Names and lines in explanations are checked, and so are quotes from answers and names in replies of the tutor. Wrong sentences that use real names can still pass |
 | One person makes many accounts | There is no e-mail to prove who somebody is. Limits for each address slow it down. `SIGNUP=off` closes the registration |
 | Many computers attack at the same time | That needs a service in front of the server, such as Cloudflare |
 | A flaw in Docker or in the operating system | Install updates |
